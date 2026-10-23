@@ -98,6 +98,8 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
               onConnect: _connect,
               onDisconnect: _disconnect,
               onRenameSelected: _renameSelectedProfile,
+              onShowProfileDetails: _showSelectedProfileDetails,
+              onDeleteSelected: _deleteSelectedProfile,
               onTunnelSelected: _selectTunnel,
               onAutoReconnectChanged: (value) {
                 _setAutoReconnect(value);
@@ -202,6 +204,77 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
       _showSnack('VPN profile renamed to "$newName".');
     } on Object catch (error) {
       _showSnack('Could not rename VPN profile: $error');
+    }
+  }
+
+  Future<void> _showSelectedProfileDetails() async {
+    final name = _tunnelNameController.text.trim();
+    final profile =
+        (await ref.read(unifiedVpnServiceProvider).getSavedProfiles())
+            .where((item) => item.id == name || item.name == name)
+            .firstOrNull;
+    if (!mounted || profile == null) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(profile.name),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Protocol: ${profile.protocol.displayName}'),
+            if (profile.remoteHost != null)
+              Text('Server: ${profile.remoteHost}:${profile.remotePort ?? ''}'),
+            Text('Configuration: ${profile.rawConfig.length} characters'),
+            const SizedBox(height: 12),
+            Text(
+              profile.protocol == VpnProtocol.wireGuard
+                  ? 'Ready for native WireGuard connection.'
+                  : 'Saved for reference; native connection support is not available on this device yet.',
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _deleteSelectedProfile() async {
+    final name = _tunnelNameController.text.trim();
+    if (name.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Delete "$name"?'),
+        content: const Text(
+          'This removes the saved profile from this device. It will not delete the source configuration file.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(unifiedVpnServiceProvider).deleteProfile(name);
+      _tunnelNameController.clear();
+      await _saveSettings(selectedTunnelName: 'wirespot');
+      _refresh();
+      _showSnack('VPN profile deleted.');
+    } on Object catch (error) {
+      _showSnack('Could not delete VPN profile: $error');
     }
   }
 
@@ -593,6 +666,8 @@ class _TunnelCard extends StatelessWidget {
     required this.onConnect,
     required this.onDisconnect,
     required this.onRenameSelected,
+    required this.onShowProfileDetails,
+    required this.onDeleteSelected,
     required this.onTunnelSelected,
     required this.onAutoReconnectChanged,
   });
@@ -607,6 +682,8 @@ class _TunnelCard extends StatelessWidget {
   final Future<void> Function() onConnect;
   final Future<void> Function() onDisconnect;
   final Future<void> Function() onRenameSelected;
+  final Future<void> Function() onShowProfileDetails;
+  final Future<void> Function() onDeleteSelected;
   final Future<void> Function(String name) onTunnelSelected;
   final ValueChanged<bool> onAutoReconnectChanged;
 
@@ -657,11 +734,45 @@ class _TunnelCard extends StatelessWidget {
                   labelText: 'Saved tunnel profile',
                   prefixIcon: Icon(Icons.route_outlined),
                   suffixIcon: IconButton(
-                    tooltip: 'Rename selected profile',
+                    tooltip: 'Profile actions',
                     onPressed: controller.text.trim().isEmpty
                         ? null
-                        : onRenameSelected,
-                    icon: const Icon(Icons.edit_outlined),
+                        : () async {
+                            await showModalBottomSheet<void>(
+                              context: context,
+                              builder: (sheetContext) => SafeArea(
+                                child: Wrap(
+                                  children: [
+                                    ListTile(
+                                      leading: const Icon(Icons.info_outline),
+                                      title: const Text('Profile details'),
+                                      onTap: () {
+                                        Navigator.of(sheetContext).pop();
+                                        onShowProfileDetails();
+                                      },
+                                    ),
+                                    ListTile(
+                                      leading: const Icon(Icons.edit_outlined),
+                                      title: const Text('Rename profile'),
+                                      onTap: () {
+                                        Navigator.of(sheetContext).pop();
+                                        onRenameSelected();
+                                      },
+                                    ),
+                                    ListTile(
+                                      leading: const Icon(Icons.delete_outline),
+                                      title: const Text('Delete profile'),
+                                      onTap: () {
+                                        Navigator.of(sheetContext).pop();
+                                        onDeleteSelected();
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                    icon: const Icon(Icons.more_vert),
                   ),
                   helperText:
                       '${profiles.length} saved profile${profiles.length == 1 ? '' : 's'} · add more from any .conf, QR code, or text',

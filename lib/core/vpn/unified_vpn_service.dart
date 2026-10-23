@@ -17,6 +17,8 @@ abstract interface class UnifiedVpnService {
     required String newName,
   });
 
+  Future<void> deleteProfile(String profileId);
+
   Future<void> importConfigText({
     required String name,
     required String configText,
@@ -71,6 +73,16 @@ class PlatformUnifiedVpnService implements UnifiedVpnService {
       throw StateError('A VPN profile named "$trimmedName" already exists.');
     }
     await importProfile(profile.copyWith(id: trimmedName, name: trimmedName));
+    await _secureStorage.delete('$_storagePrefix${profile.id}');
+  }
+
+  @override
+  Future<void> deleteProfile(String profileId) async {
+    final profiles = await getSavedProfiles();
+    final profile = profiles.firstWhere(
+      (item) => item.id == profileId || item.name == profileId,
+      orElse: () => throw StateError('VPN profile "$profileId" was not found.'),
+    );
     await _secureStorage.delete('$_storagePrefix${profile.id}');
   }
 

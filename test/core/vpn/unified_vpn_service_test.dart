@@ -143,4 +143,27 @@ void main() {
     expect(storage.values.keys, contains('unified_vpn_profile_Home router'));
     expect(storage.values.keys, isNot(contains('unified_vpn_profile_home')));
   });
+
+  test('deletes only the selected saved profile', () async {
+    final storage = _FakeStorage();
+    final service = PlatformUnifiedVpnService(
+      wireGuardService: _FakeWireGuard(),
+      secureStorage: storage,
+    );
+    for (final name in ['home', 'office']) {
+      await service.importProfile(
+        UnifiedVpnProfile(
+          id: name,
+          name: name,
+          protocol: VpnProtocol.openVpn,
+          rawConfig: 'client\nremote $name.example.test 1194',
+        ),
+      );
+    }
+
+    await service.deleteProfile('home');
+
+    final profiles = await service.getSavedProfiles();
+    expect(profiles.map((profile) => profile.name), ['office']);
+  });
 }
