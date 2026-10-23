@@ -219,7 +219,8 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
       final defaultName = file.name
           .replaceAll(RegExp(r'\.(conf|ovpn|txt)$', caseSensitive: false), '')
           .trim();
-      final name = defaultName.isEmpty ? 'wirespot' : defaultName;
+      final requestedName = defaultName.isEmpty ? 'wirespot' : defaultName;
+      final name = await _nextAvailableProfileName(requestedName);
 
       if (content.contains('[Interface]') || content.contains('[interface]')) {
         WireGuardConfig.parse(name: name, config: content);
@@ -339,20 +340,24 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
       if (config == null) {
         return;
       }
+      final profileName = await _nextAvailableProfileName(config.name);
+      final importedConfig = profileName == config.name
+          ? config
+          : WireGuardConfig.parse(name: profileName, config: config.rawConfig);
       await ref
           .read(unifiedVpnServiceProvider)
           .importProfile(
             UnifiedVpnProfile(
-              id: config.name,
-              name: config.name,
+              id: importedConfig.name,
+              name: importedConfig.name,
               protocol: VpnProtocol.wireGuard,
-              rawConfig: config.rawConfig,
+              rawConfig: importedConfig.rawConfig,
             ),
           );
-      _tunnelNameController.text = config.name;
-      await _saveSettings(selectedTunnelName: config.name);
+      _tunnelNameController.text = importedConfig.name;
+      await _saveSettings(selectedTunnelName: importedConfig.name);
       _refresh();
-      _showSnack('WireGuard tunnel imported.');
+      _showSnack('WireGuard profile "${importedConfig.name}" imported.');
     } on Object catch (error) {
       _showSnack('Could not import tunnel: $error');
     } finally {
@@ -371,10 +376,11 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
     if (qrText == null || qrText.trim().isEmpty) {
       return;
     }
-    final name = _tunnelNameController.text.trim().isEmpty
+    final requestedName = _tunnelNameController.text.trim().isEmpty
         ? 'wirespot'
         : _tunnelNameController.text.trim();
     try {
+      final name = await _nextAvailableProfileName(requestedName);
       final config = WireGuardConfig.parse(name: name, config: qrText);
       await ref
           .read(unifiedVpnServiceProvider)
@@ -429,6 +435,24 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
           ),
         );
     ref.invalidate(wireGuardSettingsProvider);
+  }
+
+  Future<String> _nextAvailableProfileName(String requestedName) async {
+    final base = requestedName.trim().isEmpty
+        ? 'wirespot'
+        : requestedName.trim();
+    final profiles = await ref
+        .read(unifiedVpnServiceProvider)
+        .getSavedProfiles();
+    final names = profiles.map((profile) => profile.name).toSet();
+    if (!names.contains(base)) {
+      return base;
+    }
+    var suffix = 2;
+    while (names.contains('$base ($suffix)')) {
+      suffix++;
+    }
+    return '$base ($suffix)';
   }
 
   void _showSnack(String message) {
