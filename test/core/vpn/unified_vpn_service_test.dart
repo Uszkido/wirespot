@@ -119,4 +119,28 @@ void main() {
       throwsA(isA<UnsupportedError>()),
     );
   });
+
+  test('renames a saved profile without losing its configuration', () async {
+    final storage = _FakeStorage();
+    final service = PlatformUnifiedVpnService(
+      wireGuardService: _FakeWireGuard(),
+      secureStorage: storage,
+    );
+    await service.importProfile(
+      const UnifiedVpnProfile(
+        id: 'home',
+        name: 'home',
+        protocol: VpnProtocol.openVpn,
+        rawConfig: 'client\nremote home.example.test 1194',
+      ),
+    );
+
+    await service.renameProfile(profileId: 'home', newName: 'Home router');
+
+    final profiles = await service.getSavedProfiles();
+    expect(profiles.single.name, 'Home router');
+    expect(profiles.single.rawConfig, contains('home.example.test'));
+    expect(storage.values.keys, contains('unified_vpn_profile_Home router'));
+    expect(storage.values.keys, isNot(contains('unified_vpn_profile_home')));
+  });
 }

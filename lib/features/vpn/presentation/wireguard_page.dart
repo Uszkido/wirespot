@@ -97,6 +97,7 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
               onScanQr: _scanQrConfig,
               onConnect: _connect,
               onDisconnect: _disconnect,
+              onRenameSelected: _renameSelectedProfile,
               onTunnelSelected: _selectTunnel,
               onAutoReconnectChanged: (value) {
                 _setAutoReconnect(value);
@@ -183,6 +184,24 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
       _showSnack('WireGuard disconnect requested.');
     } on Object catch (error) {
       _showSnack('Could not disconnect WireGuard: $error');
+    }
+  }
+
+  Future<void> _renameSelectedProfile() async {
+    final currentName = _tunnelNameController.text.trim();
+    if (currentName.isEmpty) return;
+    final newName = await _promptProfileName(currentName);
+    if (newName == null || newName == currentName) return;
+    try {
+      await ref
+          .read(unifiedVpnServiceProvider)
+          .renameProfile(profileId: currentName, newName: newName);
+      _tunnelNameController.text = newName;
+      await _saveSettings(selectedTunnelName: newName);
+      _refresh();
+      _showSnack('VPN profile renamed to "$newName".');
+    } on Object catch (error) {
+      _showSnack('Could not rename VPN profile: $error');
     }
   }
 
@@ -567,6 +586,7 @@ class _TunnelCard extends StatelessWidget {
     required this.onScanQr,
     required this.onConnect,
     required this.onDisconnect,
+    required this.onRenameSelected,
     required this.onTunnelSelected,
     required this.onAutoReconnectChanged,
   });
@@ -580,6 +600,7 @@ class _TunnelCard extends StatelessWidget {
   final Future<void> Function() onScanQr;
   final Future<void> Function() onConnect;
   final Future<void> Function() onDisconnect;
+  final Future<void> Function() onRenameSelected;
   final Future<void> Function(String name) onTunnelSelected;
   final ValueChanged<bool> onAutoReconnectChanged;
 
@@ -629,6 +650,13 @@ class _TunnelCard extends StatelessWidget {
                 decoration: InputDecoration(
                   labelText: 'Saved tunnel profile',
                   prefixIcon: Icon(Icons.route_outlined),
+                  suffixIcon: IconButton(
+                    tooltip: 'Rename selected profile',
+                    onPressed: controller.text.trim().isEmpty
+                        ? null
+                        : onRenameSelected,
+                    icon: const Icon(Icons.edit_outlined),
+                  ),
                   helperText:
                       '${profiles.length} saved profile${profiles.length == 1 ? '' : 's'} · add more from any .conf, QR code, or text',
                 ),

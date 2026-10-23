@@ -12,6 +12,11 @@ import 'wireguard_vpn_service.dart';
 abstract interface class UnifiedVpnService {
   Future<void> importProfile(UnifiedVpnProfile profile);
 
+  Future<void> renameProfile({
+    required String profileId,
+    required String newName,
+  });
+
   Future<void> importConfigText({
     required String name,
     required String configText,
@@ -43,6 +48,31 @@ class PlatformUnifiedVpnService implements UnifiedVpnService {
   final SecureStorageService _secureStorage;
 
   static const _storagePrefix = 'unified_vpn_profile_';
+
+  @override
+  Future<void> renameProfile({
+    required String profileId,
+    required String newName,
+  }) async {
+    final trimmedName = newName.trim();
+    if (trimmedName.isEmpty) {
+      throw const FormatException('VPN profile name is required.');
+    }
+    final profiles = await getSavedProfiles();
+    final profile = profiles.firstWhere(
+      (item) => item.id == profileId || item.name == profileId,
+      orElse: () => throw StateError('VPN profile "$profileId" was not found.'),
+    );
+    if (profiles.any(
+      (item) =>
+          item.id != profile.id &&
+          item.name.toLowerCase() == trimmedName.toLowerCase(),
+    )) {
+      throw StateError('A VPN profile named "$trimmedName" already exists.');
+    }
+    await importProfile(profile.copyWith(id: trimmedName, name: trimmedName));
+    await _secureStorage.delete('$_storagePrefix${profile.id}');
+  }
 
   @override
   Future<void> importProfile(UnifiedVpnProfile profile) async {
