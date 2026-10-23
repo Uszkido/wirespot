@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dart_frog/dart_frog.dart';
 import 'package:wirespot_backend/auth.dart';
 import 'package:wirespot_backend/backend_store.dart';
+import 'package:wirespot_backend/telemetry.dart';
 
 Future<Response> onRequest(RequestContext context) async {
   if (!isAuthenticated(context)) return unauthorized();
@@ -32,7 +33,8 @@ Future<Response> onRequest(RequestContext context) async {
         : [payload];
     final frames = rawFrames
         .whereType<Map>()
-        .map((frame) => _normaliseFrame(Map<String, dynamic>.from(frame)))
+        .map((frame) =>
+            normalizeTelemetryFrame(Map<String, dynamic>.from(frame)))
         .whereType<Map<String, dynamic>>()
         .toList(growable: false);
     if (frames.isEmpty) {
@@ -57,25 +59,4 @@ Future<Response> onRequest(RequestContext context) async {
       body: {'error': 'Invalid telemetry payload.'},
     );
   }
-}
-
-Map<String, dynamic>? _normaliseFrame(Map<String, dynamic> frame) {
-  final routerId = frame['routerId']?.toString().trim();
-  if (routerId == null || routerId.isEmpty) return null;
-  final timestamp = DateTime.tryParse(frame['timestamp']?.toString() ?? '') ??
-      DateTime.now().toUtc();
-  num number(String key) => frame[key] is num
-      ? frame[key] as num
-      : num.tryParse(frame[key]?.toString() ?? '') ?? 0;
-  int integer(String key) =>
-      number(key).toInt().clamp(0, 2147483647).toInt();
-  return {
-    'routerId': routerId,
-    'cpuLoad': number('cpuLoad').clamp(0, 100),
-    'freeMemoryMb': number('freeMemoryMb').clamp(0, double.maxFinite),
-    'totalMemoryMb': number('totalMemoryMb').clamp(0, double.maxFinite),
-    'uptimeSeconds': integer('uptimeSeconds'),
-    'activeHotspotUsersCount': integer('activeHotspotUsersCount'),
-    'timestamp': timestamp.toIso8601String(),
-  };
 }
