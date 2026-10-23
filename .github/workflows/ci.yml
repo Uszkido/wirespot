@@ -171,11 +171,20 @@ jobs:
       - name: Build Windows release
         run: flutter build windows --release
 
+      - name: Validate and package Windows release
+        shell: pwsh
+        run: |
+          $release = "build/windows/x64/runner/Release"
+          if (!(Test-Path "$release/wirespot.exe")) {
+            throw "Windows executable was not produced."
+          }
+          Compress-Archive -Path "$release/*" -DestinationPath "WireSpot-windows-x64.zip" -Force
+
       - name: Upload Windows desktop artifact
         uses: actions/upload-artifact@v7
         with:
           name: WireSpot-windows-x64
-          path: build/windows/x64/runner/Release
+          path: WireSpot-windows-x64.zip
           if-no-files-found: error
 
   linux:
@@ -209,11 +218,16 @@ jobs:
       - name: Build Linux release
         run: flutter build linux --release
 
+      - name: Validate and package Linux release
+        run: |
+          test -x build/linux/x64/release/bundle/wirespot
+          tar -C build/linux/x64/release -czf WireSpot-linux-x64.tar.gz bundle
+
       - name: Upload Linux desktop artifact
         uses: actions/upload-artifact@v7
         with:
           name: WireSpot-linux-x64
-          path: build/linux/x64/release/bundle
+          path: WireSpot-linux-x64.tar.gz
           if-no-files-found: error
 
   ios:
