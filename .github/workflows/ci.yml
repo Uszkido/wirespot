@@ -75,6 +75,9 @@ jobs:
       - name: Validate Web Dashboard static files
         run: test -f web_app/index.html && test -f web_app/styles.css && test -f web_app/app.js
 
+      - name: Smoke test Web Dashboard source
+        run: node web_app/static-smoke-test.mjs
+
       - name: Upload release APK artifact
         uses: actions/upload-artifact@v7
         with:
