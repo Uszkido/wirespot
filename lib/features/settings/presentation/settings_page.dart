@@ -22,7 +22,9 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../../shared/widgets/brand_logo.dart';
 import '../../authentication/presentation/auth_controller.dart';
+import '../../authentication/domain/entities/operator_role.dart';
 import '../../authentication/domain/services/biometric_auth_service.dart';
+import '../../cloud/presentation/cloud_providers.dart';
 import '../../scheduler/domain/entities/scheduled_task.dart';
 import '../../voucher/domain/entities/ticket_template.dart';
 import '../../voucher/domain/entities/voucher_encoding_settings.dart';
@@ -45,6 +47,14 @@ class SettingsPage extends ConsumerWidget {
     final encoding = ref.watch(voucherEncodingSettingsProvider);
     final selectedTemplate = ref.watch(selectedTicketTemplateProvider);
     final schedulerTasks = ref.watch(schedulerTasksProvider);
+    final role =
+        ref.watch(cloudControllerProvider).session?.role ?? OperatorRole.owner;
+    final isReadOnly = OperatorPermissionMatrix.isReadOnly(role);
+
+    Widget editable(Widget child) {
+      if (!isReadOnly) return child;
+      return IgnorePointer(child: Opacity(opacity: 0.58, child: child));
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(text.settings)),
@@ -53,23 +63,35 @@ class SettingsPage extends ConsumerWidget {
         children: [
           const _SetupGuideCard(),
           const SizedBox(height: 16),
-          settings.when(
-            data: (value) => _CoBrandingCard(
-              settings: value,
-              entitlement: entitlement.asData?.value,
+          if (isReadOnly)
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.lock_outline),
+                title: Text('Read-only operator access'),
+                subtitle: Text(
+                  'Your viewer role can review settings but cannot change them.',
+                ),
+              ),
             ),
-            error: (error, stackTrace) =>
-                Text('Could not load business branding: $error'),
-            loading: () => const LinearProgressIndicator(),
+          editable(
+            settings.when(
+              data: (value) => _CoBrandingCard(
+                settings: value,
+                entitlement: entitlement.asData?.value,
+              ),
+              error: (error, stackTrace) =>
+                  Text('Could not load business branding: $error'),
+              loading: () => const LinearProgressIndicator(),
+            ),
           ),
           const SizedBox(height: 16),
-          const _SecurityCard(),
+          editable(const _SecurityCard()),
           const SizedBox(height: 16),
           const _PermissionSettingsCard(),
           const SizedBox(height: 16),
-          const _WireGuardSettingsCard(),
+          editable(const _WireGuardSettingsCard()),
           const SizedBox(height: 16),
-          const _CloudSyncSettingsCard(),
+          editable(const _CloudSyncSettingsCard()),
           const SizedBox(height: 16),
           entitlement.when(
             data: (value) => _PremiumLicenseCard(entitlement: value),
@@ -78,50 +100,60 @@ class SettingsPage extends ConsumerWidget {
             loading: () => const LinearProgressIndicator(),
           ),
           const SizedBox(height: 16),
-          settings.when(
-            data: (value) => _PreferencesCard(settings: value),
-            error: (error, stackTrace) =>
-                Text('Could not load settings: $error'),
-            loading: () => const LinearProgressIndicator(),
-          ),
-          const SizedBox(height: 16),
-          encoding.when(
-            data: (value) => _VoucherEncodingCard(settings: value),
-            error: (error, stackTrace) =>
-                Text('Could not load voucher encoding: $error'),
-            loading: () => const LinearProgressIndicator(),
-          ),
-          const SizedBox(height: 16),
-          selectedTemplate.when(
-            data: (value) => _TicketTemplateCard(
-              selected: value,
-              entitlement: entitlement.asData?.value,
+          editable(
+            settings.when(
+              data: (value) => _PreferencesCard(settings: value),
+              error: (error, stackTrace) =>
+                  Text('Could not load settings: $error'),
+              loading: () => const LinearProgressIndicator(),
             ),
-            error: (error, stackTrace) =>
-                Text('Could not load ticket templates: $error'),
-            loading: () => const LinearProgressIndicator(),
           ),
           const SizedBox(height: 16),
-          schedulerTasks.when(
-            data: (tasks) => _SchedulerCard(
-              tasks: tasks,
-              entitlement: entitlement.asData?.value,
+          editable(
+            encoding.when(
+              data: (value) => _VoucherEncodingCard(settings: value),
+              error: (error, stackTrace) =>
+                  Text('Could not load voucher encoding: $error'),
+              loading: () => const LinearProgressIndicator(),
             ),
-            error: (error, stackTrace) =>
-                Text('Could not load scheduler: $error'),
-            loading: () => const LinearProgressIndicator(),
           ),
           const SizedBox(height: 16),
-          printers.when(
-            data: (items) => _PrinterCard(printers: items),
-            error: (error, stackTrace) =>
-                Text('Could not load printers: $error'),
-            loading: () => const LinearProgressIndicator(),
+          editable(
+            selectedTemplate.when(
+              data: (value) => _TicketTemplateCard(
+                selected: value,
+                entitlement: entitlement.asData?.value,
+              ),
+              error: (error, stackTrace) =>
+                  Text('Could not load ticket templates: $error'),
+              loading: () => const LinearProgressIndicator(),
+            ),
           ),
           const SizedBox(height: 16),
-          const _BackupCard(),
+          editable(
+            schedulerTasks.when(
+              data: (tasks) => _SchedulerCard(
+                tasks: tasks,
+                entitlement: entitlement.asData?.value,
+              ),
+              error: (error, stackTrace) =>
+                  Text('Could not load scheduler: $error'),
+              loading: () => const LinearProgressIndicator(),
+            ),
+          ),
           const SizedBox(height: 16),
-          const _CloudBackupCard(),
+          editable(
+            printers.when(
+              data: (items) => _PrinterCard(printers: items),
+              error: (error, stackTrace) =>
+                  Text('Could not load printers: $error'),
+              loading: () => const LinearProgressIndicator(),
+            ),
+          ),
+          const SizedBox(height: 16),
+          editable(const _BackupCard()),
+          const SizedBox(height: 16),
+          editable(const _CloudBackupCard()),
         ],
       ),
     );
