@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -290,18 +290,20 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
 
   Future<void> _pickFileAndImportConfig() async {
     try {
-      final file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ['conf', 'ovpn', 'txt'],
-      );
+      // Android's DocumentsUI does not consistently advertise `.conf` files
+      // (many providers report them as application/octet-stream).  Filtering
+      // by extension therefore makes valid WireGuard exports disappear from
+      // the picker.  Let the provider show all documents, then validate the
+      // selected text below.  This also works for files shared from Drive,
+      // Downloads, and document-management apps where there is no local path.
+      final file = await FilePicker.pickFile(type: FileType.any);
       if (file == null) {
         return;
       }
 
-      String content = '';
-      if (file.path != null) {
-        content = await File(file.path!).readAsString();
-      }
+      final content = utf8
+          .decode(await file.readAsBytes(), allowMalformed: true)
+          .replaceFirst('\uFEFF', '');
 
       if (content.trim().isEmpty) {
         _showSnack('Selected VPN config file is empty.');
