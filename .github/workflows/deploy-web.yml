@@ -36,3 +36,7 @@ jobs:
 
       - name: Validate hosted dashboard and API
         run: node web_app/smoke-test.mjs
+        env:
+          # A green hosting deploy must point at a production-configured API;
+          # do not publish a dashboard that silently uses development tokens.
+          WIRESPOT_REQUIRE_PRODUCTION: "true"
