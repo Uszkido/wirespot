@@ -220,7 +220,14 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
           .replaceAll(RegExp(r'\.(conf|ovpn|txt)$', caseSensitive: false), '')
           .trim();
       final requestedName = defaultName.isEmpty ? 'wirespot' : defaultName;
-      final name = await _nextAvailableProfileName(requestedName);
+      final name = await _promptProfileName(requestedName);
+      if (name == null) return;
+      if (await _profileNameExists(name)) {
+        _showSnack(
+          'A VPN profile named "$name" already exists. Choose a different name.',
+        );
+        return;
+      }
 
       if (content.contains('[Interface]') || content.contains('[interface]')) {
         WireGuardConfig.parse(name: name, config: content);
@@ -340,24 +347,26 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
       if (config == null) {
         return;
       }
-      final profileName = await _nextAvailableProfileName(config.name);
-      final importedConfig = profileName == config.name
-          ? config
-          : WireGuardConfig.parse(name: profileName, config: config.rawConfig);
+      if (await _profileNameExists(config.name)) {
+        _showSnack(
+          'A VPN profile named "${config.name}" already exists. Choose a different name.',
+        );
+        return;
+      }
       await ref
           .read(unifiedVpnServiceProvider)
           .importProfile(
             UnifiedVpnProfile(
-              id: importedConfig.name,
-              name: importedConfig.name,
+              id: config.name,
+              name: config.name,
               protocol: VpnProtocol.wireGuard,
-              rawConfig: importedConfig.rawConfig,
+              rawConfig: config.rawConfig,
             ),
           );
-      _tunnelNameController.text = importedConfig.name;
-      await _saveSettings(selectedTunnelName: importedConfig.name);
+      _tunnelNameController.text = config.name;
+      await _saveSettings(selectedTunnelName: config.name);
       _refresh();
-      _showSnack('WireGuard profile "${importedConfig.name}" imported.');
+      _showSnack('WireGuard profile "${config.name}" imported.');
     } on Object catch (error) {
       _showSnack('Could not import tunnel: $error');
     } finally {
@@ -380,7 +389,14 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
         ? 'wirespot'
         : _tunnelNameController.text.trim();
     try {
-      final name = await _nextAvailableProfileName(requestedName);
+      final name = await _promptProfileName(requestedName);
+      if (name == null) return;
+      if (await _profileNameExists(name)) {
+        _showSnack(
+          'A VPN profile named "$name" already exists. Choose a different name.',
+        );
+        return;
+      }
       final config = WireGuardConfig.parse(name: name, config: qrText);
       await ref
           .read(unifiedVpnServiceProvider)
@@ -437,22 +453,54 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
     ref.invalidate(wireGuardSettingsProvider);
   }
 
-  Future<String> _nextAvailableProfileName(String requestedName) async {
-    final base = requestedName.trim().isEmpty
-        ? 'wirespot'
-        : requestedName.trim();
+  Future<bool> _profileNameExists(String requestedName) async {
     final profiles = await ref
         .read(unifiedVpnServiceProvider)
         .getSavedProfiles();
-    final names = profiles.map((profile) => profile.name).toSet();
-    if (!names.contains(base)) {
-      return base;
+    return profiles.any(
+      (profile) => profile.name.toLowerCase() == requestedName.toLowerCase(),
+    );
+  }
+
+  Future<String?> _promptProfileName(String suggestedName) async {
+    final controller = TextEditingController(text: suggestedName);
+    try {
+      return await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Name this VPN profile'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Profile name',
+              hintText: 'e.g. Office, Home, Warehouse',
+              prefixIcon: Icon(Icons.label_outline),
+            ),
+            onSubmitted: (value) {
+              final name = value.trim();
+              if (name.isNotEmpty) Navigator.of(dialogContext).pop(name);
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final name = controller.text.trim();
+                if (name.isNotEmpty) Navigator.of(dialogContext).pop(name);
+              },
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      controller.dispose();
     }
-    var suffix = 2;
-    while (names.contains('$base ($suffix)')) {
-      suffix++;
-    }
-    return '$base ($suffix)';
   }
 
   void _showSnack(String message) {
