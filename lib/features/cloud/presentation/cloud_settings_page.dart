@@ -700,12 +700,16 @@ class _CloudSettingsPageState extends ConsumerState<CloudSettingsPage> {
               runSpacing: 8,
               children: [
                 OutlinedButton.icon(
-                  onPressed: () => controller.retryFailed(),
+                  onPressed: canManageCloud
+                      ? () => controller.retryFailed()
+                      : null,
                   icon: const Icon(Icons.replay, size: 16),
                   label: Text(text.retryFailed),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () => controller.clearCompleted(),
+                  onPressed: canManageCloud
+                      ? () => controller.clearCompleted()
+                      : null,
                   icon: const Icon(Icons.cleaning_services, size: 16),
                   label: Text(text.clearCompleted),
                 ),

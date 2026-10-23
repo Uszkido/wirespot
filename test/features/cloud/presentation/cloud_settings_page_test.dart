@@ -12,6 +12,7 @@ import 'package:wirespot/features/cloud/domain/services/cloud_sync_service.dart'
 import 'package:wirespot/features/cloud/presentation/cloud_controller.dart';
 import 'package:wirespot/features/cloud/presentation/cloud_providers.dart';
 import 'package:wirespot/features/cloud/presentation/cloud_settings_page.dart';
+import 'package:wirespot/features/authentication/domain/entities/operator_role.dart';
 import 'package:wirespot/features/settings/domain/entities/app_settings.dart';
 import 'package:wirespot/features/settings/presentation/settings_providers.dart';
 
@@ -21,6 +22,8 @@ class FakeCloudSettingsService implements CloudSettingsService {
     organizationId: 'org_test123',
   );
   CloudSession? _session;
+
+  set session(CloudSession? value) => _session = value;
 
   @override
   Future<CloudConnectionSettings?> loadConnection() async => _connection;
@@ -187,5 +190,26 @@ void main() {
     expect(find.text('Cloud connection'), findsOneWidget);
     expect(find.text('Cloud session'), findsOneWidget);
     expect(find.text('Test connection'), findsOneWidget);
+  });
+
+  testWidgets('viewer cannot mutate the sync queue', (tester) async {
+    fakeSettingsService.session = CloudSession(
+      accessToken: 'viewer-token',
+      expiresAt: DateTime.now().add(const Duration(hours: 1)),
+      role: OperatorRole.viewer,
+    );
+    await tester.pumpWidget(buildSubject());
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    final retryButton = tester.widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'Retry Failed'),
+    );
+    final clearButton = tester.widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'Clear Completed'),
+    );
+    expect(retryButton.onPressed, isNull);
+    expect(clearButton.onPressed, isNull);
   });
 }
