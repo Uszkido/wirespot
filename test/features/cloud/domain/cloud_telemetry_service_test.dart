@@ -46,9 +46,72 @@ void main() {
       expect(apiClient.postedTelemetry.first['activeHotspotUsersCount'], 1);
     },
   );
+
+  test('publishes measured interface rates after counters advance', () async {
+    final apiClient = _FakeCloudApiClient();
+    final routerConnectionService = _FakeRouterConnectionService();
+    final service = CloudTelemetryService(
+      apiClient: apiClient,
+      routerRepository: _FakeRouterRepository(),
+      hotspotService: _FakeHotspotService(),
+      routerConnectionService: routerConnectionService,
+    );
+
+    routerConnectionService.snapshot = _snapshot(
+      rxByte: 1000000,
+      txByte: 2000000,
+    );
+    await service.collectAndPostTelemetry();
+    routerConnectionService.snapshot = _snapshot(
+      rxByte: 2000000,
+      txByte: 3000000,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await service.collectAndPostTelemetry();
+
+    expect(apiClient.postedTelemetry, hasLength(2));
+    expect(apiClient.postedTelemetry.last['downloadMbps'], greaterThan(0));
+    expect(apiClient.postedTelemetry.last['uploadMbps'], greaterThan(0));
+  });
 }
 
+RouterOsRouterSnapshot _snapshot({required int rxByte, required int txByte}) =>
+    RouterOsRouterSnapshot(
+      identity: 'Main Router',
+      resource: const RouterOsSystemResource(
+        uptime: '2d3h4m',
+        version: '7.16',
+        boardName: 'test',
+        cpuLoad: 12,
+        freeMemory: 128 * 1024 * 1024,
+        totalMemory: 256 * 1024 * 1024,
+      ),
+      interfaces: [
+        RouterOsInterface(
+          name: 'ether1',
+          type: 'ether',
+          running: true,
+          disabled: false,
+          rxByte: rxByte,
+          txByte: txByte,
+        ),
+      ],
+    );
+
 class _FakeRouterConnectionService implements RouterConnectionService {
+  RouterOsRouterSnapshot snapshot = const RouterOsRouterSnapshot(
+    identity: 'Main Router',
+    resource: RouterOsSystemResource(
+      uptime: '2d3h4m',
+      version: '7.16',
+      boardName: 'test',
+      cpuLoad: 12,
+      freeMemory: 128 * 1024 * 1024,
+      totalMemory: 256 * 1024 * 1024,
+    ),
+    interfaces: [],
+  );
+
   @override
   Future<bool> testConnection(RouterEntity router) async => true;
 
@@ -62,18 +125,7 @@ class _FakeRouterConnectionService implements RouterConnectionService {
 
   @override
   Future<RouterOsRouterSnapshot> getSnapshot(RouterEntity router) async =>
-      const RouterOsRouterSnapshot(
-        identity: 'Main Router',
-        resource: RouterOsSystemResource(
-          uptime: '2d3h4m',
-          version: '7.16',
-          boardName: 'test',
-          cpuLoad: 12,
-          freeMemory: 128 * 1024 * 1024,
-          totalMemory: 256 * 1024 * 1024,
-        ),
-        interfaces: [],
-      );
+      snapshot;
 
   @override
   Stream<Map<String, String>> stream(
