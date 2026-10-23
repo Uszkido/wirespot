@@ -33,7 +33,7 @@ for (const marker of ['WireSpot Cloud', 'app.js', 'auth-email-login']) {
 }
 const appScript = await fetchChecked(new URL('app.js', dashboard.url));
 const appSource = await appScript.text();
-for (const marker of ['webCan', 'guardWebPermission', 'session.role', 'reconcileRoutersFromTelemetry']) {
+for (const marker of ['webCan', 'guardWebPermission', 'session.role', 'auth/me', 'reconcileRoutersFromTelemetry']) {
   if (!appSource.includes(marker)) {
     throw new Error(`Dashboard app script is missing RBAC marker: ${marker}`);
   }
@@ -85,6 +85,12 @@ if (smokeEmail || smokePassword) {
     throw new Error('Hosted login did not return an access token.');
   }
   const authorization = { authorization: `Bearer ${token}` };
+  const identity = await jsonRequest(`${apiUrl.replace(/\/$/, '')}/api/v1/auth/me`, {
+    headers: authorization,
+  });
+  if (identity.status !== 'success' || !identity.user?.organizationId || !identity.user?.role) {
+    throw new Error(`Hosted identity claims were not returned: ${JSON.stringify(identity)}`);
+  }
   const routers = await jsonRequest(`${apiUrl.replace(/\/$/, '')}/api/v1/routers`, {
     headers: authorization,
   });

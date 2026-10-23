@@ -1109,16 +1109,19 @@ document.addEventListener('DOMContentLoaded', () => {
       const configured = JSON.parse(localStorage.getItem('wirespot_web_cloud_config') || '{}');
       const baseUrl = (configured.url || defaultApiBaseUrl).replace(/\/$/, '');
       try {
-        const response = await fetch(`${baseUrl}/api/v1/routers`, {
+        const response = await fetch(`${baseUrl}/api/v1/auth/me`, {
           headers: { Authorization: `Bearer ${token}`, 'X-WireSpot-Organization': organizationId }
         });
-        if (!response.ok) throw new Error(`Access token was rejected (${response.status}).`);
-        localStorage.setItem('wirespot_web_cloud_config', JSON.stringify({ url: baseUrl, organizationId, token }));
-        const role = 'owner';
-        localStorage.setItem('wirespot_web_session', JSON.stringify({ organizationId, role, signedInAt: Date.now(), method: 'token' }));
-        localStorage.setItem('wirespot_web_account', JSON.stringify({ organization: organizationId, email: 'Token workspace', role }));
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || `Access token was rejected (${response.status}).`);
+        const user = payload.user || {};
+        const resolvedOrganizationId = user.organizationId || organizationId;
+        const role = String(user.role || 'viewer').toLowerCase();
+        localStorage.setItem('wirespot_web_cloud_config', JSON.stringify({ url: baseUrl, organizationId: resolvedOrganizationId, token }));
+        localStorage.setItem('wirespot_web_session', JSON.stringify({ organizationId: resolvedOrganizationId, role, signedInAt: Date.now(), method: 'token' }));
+        localStorage.setItem('wirespot_web_account', JSON.stringify({ organization: resolvedOrganizationId, email: 'Token workspace', role }));
         document.getElementById('modal-auth').classList.remove('active');
-        showToast('Workspace connected. Cloud sync is ready.', 'success');
+        showToast(`Workspace connected as ${role}. Cloud sync is ready.`, 'success');
         applyWebPermissions();
         window.location.reload();
       } catch (error) {
