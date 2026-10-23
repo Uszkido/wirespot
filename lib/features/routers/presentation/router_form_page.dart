@@ -435,6 +435,9 @@ class _RouterFormPageState extends ConsumerState<RouterFormPage> {
         ],
       ),
     );
+    // Let the dialog route finish detaching its TextField before disposing
+    // the controller. Flutter asserts if dependents are still attached.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     controller.dispose();
     final trimmedName = name?.trim() ?? '';
     if (trimmedName.isEmpty) {

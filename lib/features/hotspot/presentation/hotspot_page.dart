@@ -1385,6 +1385,7 @@ Future<void> _showSetupHotspotDialog(
       _showSnack(context, 'Could not setup hotspot: $error');
     }
   } finally {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     serverNameController.dispose();
     interfaceController.dispose();
     serverProfileController.dispose();
@@ -1659,6 +1660,7 @@ Future<void> _showCreateUserDialog(
       _showSnack(context, 'Could not create user: $error');
     }
   } finally {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     usernameController.dispose();
     passwordController.dispose();
     profileController.dispose();
@@ -1823,6 +1825,7 @@ Future<void> _showCreateProfileDialog(
       _showSnack(context, 'Could not create profile: $error');
     }
   } finally {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     nameController.dispose();
     rateLimitController.dispose();
     uploadController.dispose();
@@ -1919,6 +1922,7 @@ Future<void> _showCreateBindingDialog(
       _showSnack(context, 'Could not create binding: $error');
     }
   } finally {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     addressController.dispose();
     macController.dispose();
     commentController.dispose();

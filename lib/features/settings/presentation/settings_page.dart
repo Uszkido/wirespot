@@ -513,6 +513,10 @@ class _TicketTemplateCard extends ConsumerWidget {
         ..invalidate(selectedTicketTemplateProvider)
         ..invalidate(voucherTicketTemplateProvider);
     } finally {
+      // showDialog returns before its exit animation has fully detached the
+      // TextFields. Dispose after that frame to avoid Flutter's dependents
+      // assertion in debug builds.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
       nameController.dispose();
       footerController.dispose();
     }
@@ -1990,6 +1994,7 @@ class _PrinterCard extends ConsumerWidget {
       await ref.read(settingsRepositoryProvider).savePrinter(printer);
       ref.invalidate(printerConfigsProvider);
     } finally {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
       nameController.dispose();
       addressController.dispose();
     }
@@ -2241,6 +2246,9 @@ class _BackupCard extends ConsumerWidget {
         );
       }
     } finally {
+      // The restore dialog may still be detaching its TextField when the
+      // Future completes.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
       controller.dispose();
     }
   }
