@@ -7,6 +7,8 @@ class CloudTelemetryFrame {
     required this.uptimeSeconds,
     required this.activeHotspotUsersCount,
     required this.timestamp,
+    this.downloadMbps = 0,
+    this.uploadMbps = 0,
   });
 
   final String routerId;
@@ -16,6 +18,8 @@ class CloudTelemetryFrame {
   final int uptimeSeconds;
   final int activeHotspotUsersCount;
   final DateTime timestamp;
+  final double downloadMbps;
+  final double uploadMbps;
 
   factory CloudTelemetryFrame.fromJson(Map<String, Object?> json) {
     return CloudTelemetryFrame(
@@ -28,6 +32,8 @@ class CloudTelemetryFrame {
       timestamp: json['timestamp'] != null
           ? DateTime.parse(json['timestamp'] as String)
           : DateTime.now(),
+      downloadMbps: (json['downloadMbps'] as num?)?.toDouble() ?? 0,
+      uploadMbps: (json['uploadMbps'] as num?)?.toDouble() ?? 0,
     );
   }
 
@@ -40,6 +46,8 @@ class CloudTelemetryFrame {
       'uptimeSeconds': uptimeSeconds,
       'activeHotspotUsersCount': activeHotspotUsersCount,
       'timestamp': timestamp.toIso8601String(),
+      'downloadMbps': downloadMbps,
+      'uploadMbps': uploadMbps,
     };
   }
 }

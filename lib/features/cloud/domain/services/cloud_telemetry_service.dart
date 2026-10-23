@@ -1,3 +1,4 @@
+import 'package:wirespot/core/api/routeros_models.dart';
 import 'package:wirespot/features/hotspot/domain/services/hotspot_service.dart';
 import 'package:wirespot/features/routers/domain/services/router_connection_service.dart';
 import 'package:wirespot/features/routers/domain/repositories/router_repository.dart';
@@ -5,7 +6,7 @@ import '../../data/cloud_api_client.dart';
 import '../entities/cloud_telemetry_frame.dart';
 
 class CloudTelemetryService {
-  const CloudTelemetryService({
+  CloudTelemetryService({
     required CloudApiClient apiClient,
     required RouterRepository routerRepository,
     required HotspotService hotspotService,
@@ -19,6 +20,7 @@ class CloudTelemetryService {
   final RouterRepository _routerRepository;
   final HotspotService _hotspotService;
   final RouterConnectionService? _routerConnectionService;
+  final _lastTraffic = <String, _TrafficSample>{};
 
   Future<int> collectAndPostTelemetry() async {
     var postedCount = 0;
@@ -31,6 +33,8 @@ class CloudTelemetryService {
           final activeSessions = await _hotspotService.getActiveSessions(
             router,
           );
+          final now = DateTime.now();
+          final traffic = _trafficRate(router.id, snapshot, now);
           final frame = CloudTelemetryFrame(
             routerId: router.id,
             cpuLoad: snapshot.resource.cpuLoad.toDouble(),
@@ -38,7 +42,9 @@ class CloudTelemetryService {
             totalMemoryMb: _bytesToMb(snapshot.resource.totalMemory),
             uptimeSeconds: _parseUptime(snapshot.resource.uptime),
             activeHotspotUsersCount: activeSessions.length,
-            timestamp: DateTime.now(),
+            timestamp: now,
+            downloadMbps: traffic.downloadMbps,
+            uploadMbps: traffic.uploadMbps,
           );
 
           final success = await _apiClient.postTelemetry(frame.toJson());
@@ -51,6 +57,34 @@ class CloudTelemetryService {
       // Ignore network errors when offline
     }
     return postedCount;
+  }
+
+  _TrafficRate _trafficRate(
+    String routerId,
+    RouterOsRouterSnapshot snapshot,
+    DateTime now,
+  ) {
+    var rxBytes = 0;
+    var txBytes = 0;
+    for (final networkInterface in snapshot.interfaces) {
+      rxBytes += networkInterface.rxByte ?? 0;
+      txBytes += networkInterface.txByte ?? 0;
+    }
+    final previous = _lastTraffic[routerId];
+    _lastTraffic[routerId] = _TrafficSample(
+      rxBytes: rxBytes,
+      txBytes: txBytes,
+      timestamp: now,
+    );
+    if (previous == null) return const _TrafficRate.zero();
+    final seconds = now.difference(previous.timestamp).inMilliseconds / 1000;
+    if (seconds <= 0) return const _TrafficRate.zero();
+    final rxDelta = rxBytes - previous.rxBytes;
+    final txDelta = txBytes - previous.txBytes;
+    return _TrafficRate(
+      downloadMbps: rxDelta <= 0 ? 0 : rxDelta * 8 / seconds / 1000000,
+      uploadMbps: txDelta <= 0 ? 0 : txDelta * 8 / seconds / 1000000,
+    );
   }
 
   static double _bytesToMb(int bytes) => bytes <= 0 ? 0 : bytes / (1024 * 1024);
@@ -68,4 +102,24 @@ class CloudTelemetryService {
         part(4) * 60 +
         part(5);
   }
+}
+
+class _TrafficSample {
+  const _TrafficSample({
+    required this.rxBytes,
+    required this.txBytes,
+    required this.timestamp,
+  });
+
+  final int rxBytes;
+  final int txBytes;
+  final DateTime timestamp;
+}
+
+class _TrafficRate {
+  const _TrafficRate({required this.downloadMbps, required this.uploadMbps});
+  const _TrafficRate.zero() : downloadMbps = 0, uploadMbps = 0;
+
+  final double downloadMbps;
+  final double uploadMbps;
 }

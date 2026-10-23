@@ -29,6 +29,8 @@ Map<String, dynamic>? normalizeTelemetryFrame(
     'totalMemoryMb': number('totalMemoryMb').clamp(0, double.maxFinite),
     'uptimeSeconds': integer('uptimeSeconds'),
     'activeHotspotUsersCount': integer('activeHotspotUsersCount'),
+    'downloadMbps': number('downloadMbps').clamp(0, double.maxFinite),
+    'uploadMbps': number('uploadMbps').clamp(0, double.maxFinite),
     'timestamp': timestamp.toIso8601String(),
   };
 }
