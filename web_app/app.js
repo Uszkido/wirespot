@@ -194,7 +194,14 @@ document.addEventListener('DOMContentLoaded', () => {
           ? { users: Number(frame.activeHotspotUsersCount) }
           : {}),
         ...(frame.timestamp || frame.recordedAt ? { telemetryAt: frame.timestamp || frame.recordedAt } : {}),
-        ...(fresh ? { status: 'online' } : {}),
+        // Do not keep reporting a router as online forever after its last
+        // frame expires. A stale frame is still useful for diagnostics, but
+        // it must not be presented as live telemetry.
+        ...(fresh
+          ? { status: 'online' }
+          : router.status === 'online'
+            ? { status: 'stale' }
+            : {}),
       };
     });
   };
@@ -1211,7 +1218,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (result?.backup) applyCloudBackup(result.backup);
       const telemetry = await cloudRequest('api/v1/telemetry?limit=120').catch(() => null);
-      if (Array.isArray(telemetry?.telemetry) && telemetry.telemetry.length) {
+      if (Array.isArray(telemetry?.telemetry)) {
         state.telemetry = telemetry.telemetry;
       }
       reconcileRoutersFromTelemetry();
@@ -1510,7 +1517,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ]);
           if (Array.isArray(routers?.routers)) state.routers = routers.routers;
           if (backup?.backup && typeof backup.backup === 'object') applyCloudBackup(backup.backup);
-          if (Array.isArray(telemetry?.telemetry) && telemetry.telemetry.length) state.telemetry = telemetry.telemetry;
+          if (Array.isArray(telemetry?.telemetry)) state.telemetry = telemetry.telemetry;
           reconcileRoutersFromTelemetry();
           saveState();
           refreshMessage = 'Dashboard refreshed from WireSpot Cloud.';
