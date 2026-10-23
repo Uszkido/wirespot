@@ -532,9 +532,11 @@ class _TunnelCard extends StatelessWidget {
               )
             else
               InputDecorator(
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Saved tunnel profile',
                   prefixIcon: Icon(Icons.route_outlined),
+                  helperText:
+                      '${tunnels.length} saved profile${tunnels.length == 1 ? '' : 's'} · add more from any .conf, QR code, or text',
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(

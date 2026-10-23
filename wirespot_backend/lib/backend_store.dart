@@ -24,6 +24,29 @@ class BackendStore {
       Platform.environment['WIRESPOT_STORE_PATH'] ?? '.wirespot/store.json';
   static bool _loaded = false;
 
+  /// Clears the in-memory and snapshot state for deterministic unit tests.
+  ///
+  /// Production code should never call this: [persist] is intentionally
+  /// restart-safe and the configured snapshot is part of the backend state.
+  static void resetForTesting() {
+    _vouchers.clear();
+    _routers.clear();
+    _backups.clear();
+    _backupTimes.clear();
+    _telemetryEvents.clear();
+    _telemetryFrames.clear();
+    _entitlements.clear();
+    _commands.clear();
+    _pairingCodes.clear();
+    _accounts.clear();
+    _sessions.clear();
+    _loaded = false;
+    final file = File(_path);
+    if (file.existsSync()) file.deleteSync();
+    final temp = File('$_path.tmp');
+    if (temp.existsSync()) temp.deleteSync();
+  }
+
   static void _ensureLoaded() {
     if (_loaded) return;
     _loaded = true;

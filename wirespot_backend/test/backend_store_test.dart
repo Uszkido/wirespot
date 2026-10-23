@@ -2,6 +2,8 @@ import 'package:test/test.dart';
 import 'package:wirespot_backend/backend_store.dart';
 
 void main() {
+  setUp(BackendStore.resetForTesting);
+
   test('router and backup records are isolated by organization', () {
     BackendStore.routersFor('org-a').add({
       'id': 'router-a',
