@@ -94,7 +94,14 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton<BiometricAuthService>(BiometricAuthService.new)
     ..registerLazySingleton<FlutterSecureStorage>(
       () => const FlutterSecureStorage(
-        aOptions: AndroidOptions(),
+        // Keep encrypted data recoverable across plugin/algorithm upgrades.
+        // resetOnError must stay disabled: the plugin's default permanently
+        // deletes credentials when a keystore migration cannot complete.
+        aOptions: AndroidOptions(
+          migrateOnAlgorithmChange: true,
+          migrateWithBackup: true,
+          resetOnError: false,
+        ),
         wOptions: WindowsOptions.defaultOptions,
       ),
     )
