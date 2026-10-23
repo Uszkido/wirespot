@@ -25,14 +25,27 @@ class RouterCredentialStore {
 
   Future<RouterCredentials?> read(String routerId) async {
     final organizationId = await _organizationId();
-    final encoded =
-        await _secureStorage.read(
-          SecureStorageKeys.routerCredentials(
-            routerId,
-            organizationId: organizationId,
-          ),
-        ) ??
-        await _secureStorage.read('router.$routerId.credentials');
+    final scopedKey = SecureStorageKeys.routerCredentials(
+      routerId,
+      organizationId: organizationId,
+    );
+    var encoded = await _secureStorage.read(scopedKey);
+
+    // Migrate an older unscoped credential exactly once, but never keep using
+    // that key while an organization is active. This prevents identical
+    // router IDs in two workspaces from sharing a secret.
+    if (encoded == null) {
+      if (organizationId != null && organizationId.isNotEmpty) {
+        final legacyKey = 'router.$routerId.credentials';
+        encoded = await _secureStorage.read(legacyKey);
+        if (encoded != null) {
+          await _secureStorage.write(scopedKey, encoded);
+          await _secureStorage.delete(legacyKey);
+        }
+      } else {
+        encoded = await _secureStorage.read('router.$routerId.credentials');
+      }
+    }
     if (encoded == null) {
       return null;
     }
