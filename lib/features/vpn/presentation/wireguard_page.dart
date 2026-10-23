@@ -389,6 +389,10 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
     } on Object catch (error) {
       _showSnack('Could not import tunnel: $error');
     } finally {
+      // The dialog route is still completing its exit animation when
+      // showDialog returns. Dispose after that frame so TextField has no
+      // live dependents (Flutter asserts otherwise in debug builds).
+      await Future<void>.delayed(const Duration(milliseconds: 300));
       nameController.dispose();
       configController.dispose();
     }
@@ -518,6 +522,8 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
         ),
       );
     } finally {
+      // Do not dispose while the dialog's TextField is still mounted.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
       controller.dispose();
     }
   }
