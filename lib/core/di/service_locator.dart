@@ -251,6 +251,7 @@ Future<void> configureDependencies() async {
         sl<AppDatabase>(),
         sl<VoucherSecretStore>(),
         cloudBackupService: sl<CloudBackupService>(),
+        cloudWorkspaceSyncService: sl<CloudWorkspaceSyncService>(),
       ),
     )
     ..registerLazySingleton<VoucherCodeGenerator>(VoucherCodeGenerator.new)

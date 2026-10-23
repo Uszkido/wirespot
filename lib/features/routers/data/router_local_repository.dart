@@ -103,6 +103,7 @@ class RouterLocalRepository implements RouterRepository {
     )..where((table) => table.id.equals(id))).go();
     await _credentialStore.delete(id);
     try {
+      await _cloudWorkspaceSyncService?.deleteRouter(id);
       await _cloudBackupService?.uploadCloudBackup();
     } catch (_) {
       // Local deletion must remain available while cloud sync is offline.

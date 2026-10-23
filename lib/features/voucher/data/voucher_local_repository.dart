@@ -6,17 +6,21 @@ import '../domain/entities/hotspot_profile_entity.dart';
 import '../domain/entities/voucher_entity.dart';
 import '../domain/repositories/voucher_repository.dart';
 import '../../cloud/domain/services/cloud_backup_service.dart';
+import '../../cloud/domain/services/cloud_workspace_sync_service.dart';
 
 class VoucherLocalRepository implements VoucherRepository {
-  const VoucherLocalRepository(
+  VoucherLocalRepository(
     this._database,
     this._secretStore, {
     CloudBackupService? cloudBackupService,
-  }) : _cloudBackupService = cloudBackupService;
+    CloudWorkspaceSyncService? cloudWorkspaceSyncService,
+  }) : _cloudBackupService = cloudBackupService,
+       _cloudWorkspaceSyncService = cloudWorkspaceSyncService;
 
   final AppDatabase _database;
   final VoucherSecretStore _secretStore;
   final CloudBackupService? _cloudBackupService;
+  final CloudWorkspaceSyncService? _cloudWorkspaceSyncService;
 
   @override
   Future<void> saveVoucher(VoucherEntity voucher) async {
@@ -45,6 +49,18 @@ class VoucherLocalRepository implements VoucherRepository {
       await _secretStore.deletePassword(voucher.id);
     }
 
+    try {
+      // Voucher passwords stay in the device vault; never copy them into the
+      // organization workspace or a shared Firestore document.
+      final cloudData = Map<String, Object?>.from(voucher.toJson())
+        ..remove('password');
+      await _cloudWorkspaceSyncService?.saveVoucher(
+        voucherId: voucher.id,
+        voucherData: cloudData,
+      );
+    } catch (_) {
+      // The local database remains authoritative while cloud sync is offline.
+    }
     await _publishWorkspace();
   }
 
@@ -86,6 +102,13 @@ class VoucherLocalRepository implements VoucherRepository {
     )..where((table) => table.id.isIn(ids))).go();
     for (final id in ids) {
       await _secretStore.deletePassword(id);
+    }
+    try {
+      for (final id in ids) {
+        await _cloudWorkspaceSyncService?.deleteVoucher(id);
+      }
+    } catch (_) {
+      // The local database remains authoritative while cloud sync is offline.
     }
     await _publishWorkspace();
   }
