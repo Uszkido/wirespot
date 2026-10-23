@@ -8,8 +8,9 @@ import '../../../core/di/providers.dart';
 import '../../../core/utils/byte_format.dart';
 import '../../../core/vpn/vpn_statistics.dart';
 import '../../../core/vpn/vpn_status.dart';
+import '../../../core/vpn/unified_vpn_profile.dart';
+import '../../../core/vpn/vpn_protocol.dart';
 import '../../../core/vpn/wireguard_config.dart';
-import '../../../core/vpn/wireguard_tunnel.dart';
 import '../domain/entities/wireguard_settings.dart';
 import 'wireguard_qr_scan_page.dart';
 import 'wireguard_providers.dart';
@@ -47,7 +48,7 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
     final statusFallback = ref.watch(wireGuardStatusProvider);
     final statistics = ref.watch(wireGuardStatisticsProvider);
     final logs = ref.watch(wireGuardLogsProvider);
-    final tunnels = ref.watch(wireGuardTunnelsProvider);
+    final profiles = ref.watch(unifiedVpnProfilesProvider);
     final settings = ref.watch(wireGuardSettingsProvider);
     final resolvedStatus = status ?? statusFallback.asData?.value;
     final settingsValue = settings.asData?.value;
@@ -90,7 +91,7 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
               controller: _tunnelNameController,
               status: resolvedStatus,
               settings: settingsValue,
-              tunnels: tunnels.asData?.value ?? const [],
+              profiles: profiles.asData?.value ?? const [],
               onImport: _showImportDialog,
               onPickFile: _pickFileAndImportConfig,
               onScanQr: _scanQrConfig,
@@ -126,6 +127,7 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
       ..invalidate(wireGuardStatusProvider)
       ..invalidate(wireGuardStatisticsProvider)
       ..invalidate(wireGuardLogsProvider)
+      ..invalidate(unifiedVpnProfilesProvider)
       ..invalidate(wireGuardTunnelsProvider);
   }
 
@@ -136,9 +138,9 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
     _tunnelNameController.text = selected;
     if (current?.isConnected == true && current?.tunnelName != selected) {
       try {
-        await ref.read(wireGuardVpnServiceProvider).disconnect();
-        await ref.read(wireGuardVpnServiceProvider).connect(selected);
-        _showSnack('Switched to WireGuard tunnel "$selected".');
+        await ref.read(unifiedVpnServiceProvider).disconnect();
+        await ref.read(unifiedVpnServiceProvider).connect(selected);
+        _showSnack('Switched to VPN profile "$selected".');
       } on Object catch (error) {
         _showSnack('Could not switch WireGuard tunnel: $error');
       }
@@ -161,13 +163,13 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
               ?.value
               .autoReconnectEnabled ??
           false;
-      await ref.read(wireGuardVpnServiceProvider).connect(name);
+      await ref.read(unifiedVpnServiceProvider).connect(name);
       await _saveSettings(selectedTunnelName: name);
       if (autoReconnectEnabled) {
         ref.read(wireGuardAutoReconnectServiceProvider).start(tunnelName: name);
       }
       _refresh();
-      _showSnack('WireGuard connect requested. Grant VPN access if prompted.');
+      _showSnack('VPN connection requested. Grant VPN access if prompted.');
     } on Object catch (error) {
       _showSnack('Could not connect WireGuard: $error');
     }
@@ -220,12 +222,14 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
       final name = defaultName.isEmpty ? 'wirespot' : defaultName;
 
       if (content.contains('[Interface]') || content.contains('[interface]')) {
-        final config = WireGuardConfig.parse(name: name, config: content);
-        await ref.read(wireGuardVpnServiceProvider).importConfig(config);
-        _tunnelNameController.text = config.name;
-        await _saveSettings(selectedTunnelName: config.name);
+        WireGuardConfig.parse(name: name, config: content);
+        await ref
+            .read(unifiedVpnServiceProvider)
+            .importConfigText(name: name, configText: content);
+        _tunnelNameController.text = name;
+        await _saveSettings(selectedTunnelName: name);
         _refresh();
-        _showSnack('WireGuard tunnel "${config.name}" imported!');
+        _showSnack('WireGuard profile "$name" imported!');
       } else {
         await ref
             .read(unifiedVpnServiceProvider)
@@ -335,7 +339,16 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
       if (config == null) {
         return;
       }
-      await ref.read(wireGuardVpnServiceProvider).importConfig(config);
+      await ref
+          .read(unifiedVpnServiceProvider)
+          .importProfile(
+            UnifiedVpnProfile(
+              id: config.name,
+              name: config.name,
+              protocol: VpnProtocol.wireGuard,
+              rawConfig: config.rawConfig,
+            ),
+          );
       _tunnelNameController.text = config.name;
       await _saveSettings(selectedTunnelName: config.name);
       _refresh();
@@ -363,7 +376,16 @@ class _WireGuardPageState extends ConsumerState<WireGuardPage> {
         : _tunnelNameController.text.trim();
     try {
       final config = WireGuardConfig.parse(name: name, config: qrText);
-      await ref.read(wireGuardVpnServiceProvider).importConfig(config);
+      await ref
+          .read(unifiedVpnServiceProvider)
+          .importProfile(
+            UnifiedVpnProfile(
+              id: config.name,
+              name: config.name,
+              protocol: VpnProtocol.wireGuard,
+              rawConfig: config.rawConfig,
+            ),
+          );
       _tunnelNameController.text = config.name;
       await _saveSettings(selectedTunnelName: config.name);
       _refresh();
@@ -467,7 +489,7 @@ class _TunnelCard extends StatelessWidget {
     required this.controller,
     required this.status,
     required this.settings,
-    required this.tunnels,
+    required this.profiles,
     required this.onImport,
     required this.onPickFile,
     required this.onScanQr,
@@ -480,7 +502,7 @@ class _TunnelCard extends StatelessWidget {
   final TextEditingController controller;
   final VpnStatus? status;
   final WireGuardSettings? settings;
-  final List<WireGuardTunnel> tunnels;
+  final List<UnifiedVpnProfile> profiles;
   final Future<void> Function() onImport;
   final Future<void> Function() onPickFile;
   final Future<void> Function() onScanQr;
@@ -522,7 +544,7 @@ class _TunnelCard extends StatelessWidget {
               Text(status!.message!),
             ],
             const SizedBox(height: 12),
-            if (tunnels.isEmpty)
+            if (profiles.isEmpty)
               TextField(
                 controller: controller,
                 decoration: const InputDecoration(
@@ -536,21 +558,32 @@ class _TunnelCard extends StatelessWidget {
                   labelText: 'Saved tunnel profile',
                   prefixIcon: Icon(Icons.route_outlined),
                   helperText:
-                      '${tunnels.length} saved profile${tunnels.length == 1 ? '' : 's'} · add more from any .conf, QR code, or text',
+                      '${profiles.length} saved profile${profiles.length == 1 ? '' : 's'} · add more from any .conf, QR code, or text',
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     isExpanded: true,
                     value:
-                        tunnels.any((tunnel) => tunnel.name == controller.text)
+                        profiles.any(
+                          (profile) => profile.name == controller.text,
+                        )
                         ? controller.text
                         : null,
                     hint: const Text('Select a saved tunnel'),
-                    items: tunnels
+                    items: profiles
                         .map(
-                          (tunnel) => DropdownMenuItem<String>(
-                            value: tunnel.name,
-                            child: Text(tunnel.name),
+                          (profile) => DropdownMenuItem<String>(
+                            value: profile.id,
+                            child: Row(
+                              children: [
+                                Chip(
+                                  label: Text(profile.protocol.badgeLabel),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(child: Text(profile.name)),
+                              ],
+                            ),
                           ),
                         )
                         .toList(),

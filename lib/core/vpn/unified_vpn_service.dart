@@ -106,8 +106,9 @@ class PlatformUnifiedVpnService implements UnifiedVpnService {
     if (profile.protocol == VpnProtocol.wireGuard) {
       await _wireGuardService.connect(profile.name);
     } else {
-      // OpenVPN / IPsec protocol connection handler stub
-      await _wireGuardService.connect(profile.name);
+      throw UnsupportedError(
+        '${profile.protocol.displayName} profiles can be saved and selected, but native connection support is not available on this device yet.',
+      );
     }
   }
 
@@ -157,6 +158,10 @@ class PlatformUnifiedVpnService implements UnifiedVpnService {
         );
       }
     }
+
+    profiles.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
 
     return profiles;
   }

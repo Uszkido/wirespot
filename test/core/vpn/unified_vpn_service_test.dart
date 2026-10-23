@@ -98,4 +98,25 @@ void main() {
     );
     expect(profiles, hasLength(4));
   });
+
+  test('fails closed when an unsupported profile is selected', () async {
+    final service = PlatformUnifiedVpnService(
+      wireGuardService: _FakeWireGuard(),
+      secureStorage: _FakeStorage(),
+    );
+
+    await service.importProfile(
+      const UnifiedVpnProfile(
+        id: 'office-openvpn',
+        name: 'Office OpenVPN',
+        protocol: VpnProtocol.openVpn,
+        rawConfig: 'client\nremote office.example.test 1194',
+      ),
+    );
+
+    expect(
+      () => service.connect('office-openvpn'),
+      throwsA(isA<UnsupportedError>()),
+    );
+  });
 }
