@@ -94,13 +94,16 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton<BiometricAuthService>(BiometricAuthService.new)
     ..registerLazySingleton<FlutterSecureStorage>(
       () => const FlutterSecureStorage(
-        // Keep encrypted data recoverable across plugin/algorithm upgrades.
-        // resetOnError must stay disabled: the plugin's default permanently
-        // deletes credentials when a keystore migration cannot complete.
+        // Migrate existing entries when the plugin changes its cipher. If an
+        // Android keystore contains an irreconcilable legacy key, the plugin
+        // must reset its encrypted namespace instead of surfacing a fatal
+        // PlatformException on the splash screen. Cloud credentials can be
+        // entered again after this rare recovery; router secrets are never
+        // exposed in plaintext.
         aOptions: AndroidOptions(
           migrateOnAlgorithmChange: true,
           migrateWithBackup: true,
-          resetOnError: false,
+          resetOnError: true,
         ),
         wOptions: WindowsOptions.defaultOptions,
       ),
