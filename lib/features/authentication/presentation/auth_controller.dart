@@ -22,8 +22,20 @@ class AuthController extends ChangeNotifier {
 
   Future<void> bootstrap() async {
     final service = _ref.read(authServiceProvider);
-    _hasPin = await service.hasPin();
-    _isAuthenticated = await service.currentSession() != null;
+    // Secure storage can block indefinitely on a device while Android is
+    // recovering a keystore entry (for example after an app reinstall or OS
+    // upgrade). Never leave GoRouter waiting on that future: an unavailable
+    // local credential store is a safe, unauthenticated state and the user can
+    // retry from the login screen.
+    try {
+      _hasPin = await service.hasPin().timeout(const Duration(seconds: 5));
+      _isAuthenticated =
+          await service.currentSession().timeout(const Duration(seconds: 5)) !=
+          null;
+    } on Object {
+      _hasPin = false;
+      _isAuthenticated = false;
+    }
     _isBootstrapped = true;
     notifyListeners();
   }
