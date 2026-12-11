@@ -3,6 +3,7 @@ name: WireSpot CI
 on:
   push:
     branches: ["main"]
+    tags: ["v*", "[0-9]*"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
@@ -287,3 +288,29 @@ jobs:
           WIRESPOT_SMOKE_PASSWORD: ${{ secrets.WIRESPOT_SMOKE_PASSWORD }}
           WIRESPOT_SMOKE_ROUTER_JSON: ${{ secrets.WIRESPOT_SMOKE_ROUTER_JSON }}
           WIRESPOT_SMOKE_TELEMETRY_JSON: ${{ secrets.WIRESPOT_SMOKE_TELEMETRY_JSON }}
+
+  publish-android-release:
+    name: Publish APK to GitHub release
+    if: ${{ startsWith(github.ref, 'refs/tags/') && github.event_name == 'push' }}
+    needs: flutter
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download release APK artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: WireSpot-release-apk
+          path: release
+
+      - name: Rename APK with release tag
+        shell: bash
+        run: mv release/app-release.apk "release/WireSpot-${GITHUB_REF_NAME}.apk"
+
+      - name: Create or update GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: release/WireSpot-${{ github.ref_name }}.apk

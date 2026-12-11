@@ -1,7 +1,8 @@
 # GitHub Automation
 
 WireSpot uses GitHub automation to keep the repository healthy and to make APK
-testing easier after every push.
+testing easier after every push. Version tags also publish a downloadable APK
+on the matching GitHub Release.
 
 ## Continuous Integration
 
@@ -37,6 +38,22 @@ the workflow.
 
 This APK is for internal testing only. Play Store uploads should use signed
 release builds or Android App Bundles.
+
+## Public APK releases
+
+Pushing a version tag such as `v1.0.4` runs the same checks, builds the release
+APK, and attaches `WireSpot-v1.0.4.apk` to the GitHub Release. The public
+release page then exposes a direct APK download under **Assets**.
+
+```powershell
+git tag v1.0.4
+git push origin v1.0.4
+```
+
+The workflow uses the repository's configured Android signing setup when a
+release keystore is available. Configure signing secrets before distributing
+an APK outside controlled testing; a debug-signed fallback is not suitable for
+Play Store or long-term production distribution.
 
 ## Dependency Automation
 

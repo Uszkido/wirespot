@@ -40,7 +40,7 @@ routers.
 | Tests | 146 passing |
 | Multi-Vendor Connectors | MikroTik hotspot/voucher connector; OpenWrt interface/reboot support; UniFi site/device snapshots and guarded reboot; authenticated dashboard snapshots for Ruijie and Omada; generic connection probe |
 | Web Dashboard | Static dashboard with account, router, voucher, report, and cloud-sync views (`web_app/`) |
-| Latest APK output | `build\app\outputs\flutter-apk\app-debug.apk` (debug) |
+| Latest APK output | `build\app\outputs\flutter-apk\app-release.apk` (release build; signing depends on `android/key.properties`) |
 | Latest pushed commit | See GitHub `main` |
 
 ## What WireSpot does
