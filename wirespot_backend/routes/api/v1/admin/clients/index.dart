@@ -9,6 +9,20 @@ Future<Response> onRequest(RequestContext context) async {
       body: {'error': 'Platform administrator credentials are required.'},
     );
   }
+  if (context.request.method == HttpMethod.delete) {
+    final orgId = context.request.uri.queryParameters['organizationId']?.trim();
+    final clientId = context.request.uri.queryParameters['clientId']?.trim();
+    if (orgId == null ||
+        orgId.isEmpty ||
+        clientId == null ||
+        clientId.isEmpty) {
+      return Response.json(
+          statusCode: 400,
+          body: {'error': 'organizationId and clientId are required.'});
+    }
+    final removed = BackendStore.deleteAppClient(orgId, clientId);
+    return Response.json(body: {'status': removed ? 'removed' : 'not_found'});
+  }
   if (context.request.method != HttpMethod.get) {
     return Response(statusCode: 405, body: 'Method Not Allowed');
   }

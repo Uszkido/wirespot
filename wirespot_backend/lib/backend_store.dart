@@ -354,6 +354,17 @@ class BackendStore {
     return result;
   }
 
+  static bool deleteAppClient(String orgId, String clientId) {
+    _ensureLoaded();
+    final clients = _appClients[orgId];
+    if (clients == null) return false;
+    final before = clients.length;
+    clients.removeWhere((client) => client['clientId'] == clientId);
+    if (clients.length == before) return false;
+    persist();
+    return true;
+  }
+
   static Map<String, dynamic>? entitlementFor(String orgId) {
     _ensureLoaded();
     return _entitlements[orgId];
