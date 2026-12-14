@@ -27,3 +27,7 @@ services:
       # Required only for the restricted platform usage dashboard.
       - key: WIRESPOT_PLATFORM_ADMIN_TOKENS
         sync: false
+      - key: WIRESPOT_PLATFORM_ADMIN_EMAIL
+        sync: false
+      - key: WIRESPOT_PLATFORM_ADMIN_PASSWORD
+        sync: false

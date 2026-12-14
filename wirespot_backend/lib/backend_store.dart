@@ -20,6 +20,7 @@ class BackendStore {
   static final _pairingCodes = <String, Map<String, dynamic>>{};
   static final _accounts = <String, Map<String, dynamic>>{};
   static final _sessions = <String, Map<String, dynamic>>{};
+  static final _platformSessions = <String, DateTime>{};
   static final _appClients = <String, List<Map<String, dynamic>>>{};
   static final _path =
       Platform.environment['WIRESPOT_STORE_PATH'] ?? '.wirespot/store.json';
@@ -41,6 +42,7 @@ class BackendStore {
     _pairingCodes.clear();
     _accounts.clear();
     _sessions.clear();
+    _platformSessions.clear();
     _appClients.clear();
     _loaded = false;
     final file = File(_path);
@@ -64,6 +66,12 @@ class BackendStore {
       _readMaps(root['entitlements'], _entitlements);
       _readMaps(root['accounts'], _accounts);
       _readMaps(root['sessions'], _sessions);
+      if (root['platformSessions'] is Map) {
+        for (final entry in (root['platformSessions'] as Map).entries) {
+          final expiry = DateTime.tryParse(entry.value.toString());
+          if (expiry != null) _platformSessions[entry.key.toString()] = expiry;
+        }
+      }
       _readLists(root['appClients'], _appClients);
       _readMaps(root['pairingCodes'], _pairingCodes);
       _readLists(root['telemetryFrames'], _telemetryFrames);
@@ -229,6 +237,28 @@ class BackendStore {
     };
     persist();
     return token;
+  }
+
+  static String createPlatformAdminSession({
+    Duration lifetime = const Duration(hours: 8),
+  }) {
+    _ensureLoaded();
+    final token = 'ws_admin_${_randomTokenBytes(32)}';
+    _platformSessions[token] = DateTime.now().toUtc().add(lifetime);
+    persist();
+    return token;
+  }
+
+  static bool platformAdminSessionValid(String token) {
+    _ensureLoaded();
+    final expiry = _platformSessions[token];
+    if (expiry == null) return false;
+    if (!expiry.isAfter(DateTime.now().toUtc())) {
+      _platformSessions.remove(token);
+      persist();
+      return false;
+    }
+    return true;
   }
 
   static Map<String, dynamic>? sessionFor(String token) {
@@ -433,6 +463,8 @@ class BackendStore {
         'entitlements': _entitlements,
         'accounts': _accounts,
         'sessions': _sessions,
+        'platformSessions': _platformSessions
+            .map((key, value) => MapEntry(key, value.toIso8601String())),
         'pairingCodes': _pairingCodes,
         'commands': _commands,
         'appClients': _appClients,

@@ -15,23 +15,31 @@
     document.querySelectorAll('.btn-revoke-client').forEach(button => button.addEventListener('click', async () => {
       if (!confirm('Remove this installation from the platform inventory?')) return;
       const base = $('admin-api').value.trim().replace(/\/$/, '');
-      const response = await fetch(`${base}/api/v1/admin/clients?organizationId=${encodeURIComponent(button.dataset.org)}&clientId=${encodeURIComponent(button.dataset.client)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${sessionStorage.getItem('wirespot_platform_admin_token')}` } });
+      const response = await fetch(`${base}/api/v1/admin/clients?organizationId=${encodeURIComponent(button.dataset.org)}&clientId=${encodeURIComponent(button.dataset.client)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${sessionStorage.getItem('wirespot_platform_admin_session')}` } });
       if (!response.ok) throw new Error('The installation could not be removed.');
       await load();
     }));
   };
   const load = async () => {
     const base = $('admin-api').value.trim().replace(/\/$/, '');
-    const token = sessionStorage.getItem('wirespot_platform_admin_token');
+    const token = sessionStorage.getItem('wirespot_platform_admin_session');
     const response = await fetch(`${base}/api/v1/admin/clients`, { headers: { Authorization: `Bearer ${token}` } });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.error || `Request failed (${response.status})`);
     render(payload);
   };
   $('admin-connect').addEventListener('click', async () => {
-    const token = $('admin-token').value.trim(); if (!token) return error('Enter the platform-admin token.');
-    sessionStorage.setItem('wirespot_platform_admin_token', token);
-    try { await load(); auth.hidden = true; dashboard.hidden = false; error(''); } catch (e) { sessionStorage.removeItem('wirespot_platform_admin_token'); error(e.message); }
+    const base = $('admin-api').value.trim().replace(/\/$/, '');
+    const email = $('admin-email').value.trim();
+    const password = $('admin-password').value;
+    if (!email || !password) return error('Enter the administrator email and password.');
+    try {
+      const response = await fetch(`${base}/api/v1/admin/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.accessToken) throw new Error(payload.error || 'Administrator sign-in failed.');
+      sessionStorage.setItem('wirespot_platform_admin_session', payload.accessToken);
+      await load(); auth.hidden = true; dashboard.hidden = false; error('');
+    } catch (e) { sessionStorage.removeItem('wirespot_platform_admin_session'); error(e.message); }
   });
   $('admin-refresh').addEventListener('click', () => load().catch(e => error(e.message)));
 })();

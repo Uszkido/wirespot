@@ -166,6 +166,7 @@ bool isPlatformAdmin(RequestContext context) {
   if (header == null || !header.startsWith('Bearer ')) return false;
   final token = header.substring('Bearer '.length).trim();
   if (token.isEmpty) return false;
+  if (BackendStore.platformAdminSessionValid(token)) return true;
   final configured =
       Platform.environment['WIRESPOT_PLATFORM_ADMIN_TOKENS'] ?? '';
   return configured.split(',').map((value) => value.trim()).contains(token);
