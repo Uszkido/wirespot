@@ -105,12 +105,12 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 controller: _pageController,
                 onPageChanged: (index) => setState(() => _currentPage = index),
                 children: [
-                  _buildWelcomePage(theme),
-                  _buildRouterSetupPage(theme),
-                  _buildDiscoveryPage(theme),
-                  _buildVpnSetupPage(theme),
-                  _buildCloudBackupPage(theme),
-                  _buildHotspotPage(theme),
+                  _animatedScene(0, _buildWelcomePage(theme)),
+                  _animatedScene(1, _buildRouterSetupPage(theme)),
+                  _animatedScene(2, _buildDiscoveryPage(theme)),
+                  _animatedScene(3, _buildVpnSetupPage(theme)),
+                  _animatedScene(4, _buildCloudBackupPage(theme)),
+                  _animatedScene(5, _buildHotspotPage(theme)),
                 ],
               ),
             ),
@@ -175,6 +175,13 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _animatedScene(int index, Widget child) {
+    return _AnimatedWalkthroughScene(
+      key: ValueKey('walkthrough-scene-$index-$_currentPage'),
+      child: child,
     );
   }
 
@@ -483,6 +490,57 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Gives each onboarding scene a calm, intentional entrance animation. It is
+/// entirely local, so the guide remains usable offline and does not depend on
+/// a video download or a hosted media player.
+class _AnimatedWalkthroughScene extends StatefulWidget {
+  const _AnimatedWalkthroughScene({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<_AnimatedWalkthroughScene> createState() =>
+      _AnimatedWalkthroughSceneState();
+}
+
+class _AnimatedWalkthroughSceneState extends State<_AnimatedWalkthroughScene>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+  )..forward();
+
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+  );
+  late final Animation<Offset> _slide = Tween<Offset>(
+    begin: const Offset(0, .06),
+    end: Offset.zero,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+  late final Animation<double> _scale = Tween<double>(
+    begin: .97,
+    end: 1,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _fade,
+      child: SlideTransition(
+        position: _slide,
+        child: ScaleTransition(scale: _scale, child: widget.child),
       ),
     );
   }
