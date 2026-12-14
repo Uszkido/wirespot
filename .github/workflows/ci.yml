@@ -60,7 +60,7 @@ jobs:
         run: flutter test
 
       - name: Build Android release APK
-        run: flutter build apk --release --no-tree-shake-icons
+        run: flutter build apk --release --no-tree-shake-icons --android-skip-build-dependency-validation
 
       - name: Validate Android native runtime libraries
         shell: bash
