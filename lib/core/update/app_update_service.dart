@@ -1,4 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../branding/app_branding.dart';
 
@@ -62,6 +65,21 @@ class AppUpdateService {
       releaseUrl: releaseUrl,
       apkUrl: apkUrl,
     );
+  }
+
+  Future<bool> downloadAndInstall(AppUpdate update) async {
+    if (kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android ||
+        update.apkUrl == null) {
+      return false;
+    }
+    final directory = await getTemporaryDirectory();
+    final apk = '${directory.path}/wirespot-${update.version}.apk';
+    await Dio().download(update.apkUrl!, apk);
+    await const MethodChannel(
+      'com.wirespot.app/update',
+    ).invokeMethod<void>('installApk', {'path': apk});
+    return true;
   }
 
   String? _normaliseVersion(String value) {

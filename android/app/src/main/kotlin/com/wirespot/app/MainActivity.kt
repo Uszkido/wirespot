@@ -7,6 +7,7 @@ import com.wirespot.app.platform.ExternalActionChannelHandler
 import com.wirespot.app.platform.PrinterChannelHandler
 import com.wirespot.app.platform.PlayStoreChannelHandler
 import com.wirespot.app.platform.ShareChannelHandler
+import com.wirespot.app.platform.UpdateInstallerChannelHandler
 import com.wirespot.app.vpn.WireGuardChannelHandler
 import com.wirespot.app.vpn.WireGuardTunnelManager
 
@@ -16,6 +17,7 @@ class MainActivity : FlutterActivity() {
     private var playStoreChannelHandler: PlayStoreChannelHandler? = null
     private var shareChannelHandler: ShareChannelHandler? = null
     private var externalActionChannelHandler: ExternalActionChannelHandler? = null
+    private var updateInstallerChannelHandler: UpdateInstallerChannelHandler? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -39,6 +41,10 @@ class MainActivity : FlutterActivity() {
             activity = this,
             binaryMessenger = flutterEngine.dartExecutor.binaryMessenger,
         ).also { it.attach() }
+        updateInstallerChannelHandler = UpdateInstallerChannelHandler(
+            context = this,
+            binaryMessenger = flutterEngine.dartExecutor.binaryMessenger,
+        ).also { it.attach() }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -52,6 +58,8 @@ class MainActivity : FlutterActivity() {
         shareChannelHandler = null
         externalActionChannelHandler?.detach()
         externalActionChannelHandler = null
+        updateInstallerChannelHandler?.detach()
+        updateInstallerChannelHandler = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

@@ -205,6 +205,22 @@ class _AboutPageState extends State<AboutPage> {
   }
 
   Future<void> _openUpdate(BuildContext context, AppUpdate update) async {
+    if (update.apkUrl != null) {
+      try {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Downloading the update…')),
+          );
+        }
+        final installed = await const AppUpdateService().downloadAndInstall(
+          update,
+        );
+        if (installed) return;
+      } on Object {
+        // Fall back to the release page below when native installation is not
+        // available on this platform or the download fails.
+      }
+    }
     final opened = await ExternalActionService.openWebsite(
       update.apkUrl ?? update.releaseUrl,
     );
