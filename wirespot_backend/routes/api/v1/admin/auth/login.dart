@@ -19,6 +19,24 @@ Future<Response> onRequest(RequestContext context) async {
             .split(',')
             .map((value) => value.trim())
             .where((value) => value.isNotEmpty);
+    final emailConfigured =
+        (Platform.environment['WIRESPOT_PLATFORM_ADMIN_EMAIL'] ?? '')
+            .isNotEmpty;
+    final passwordConfigured =
+        (Platform.environment['WIRESPOT_PLATFORM_ADMIN_PASSWORD'] ?? '')
+            .isNotEmpty;
+    if (tokenCredential != null &&
+        !emailConfigured &&
+        !passwordConfigured &&
+        configuredTokens.isEmpty) {
+      return Response.json(
+        statusCode: 503,
+        body: {
+          'error':
+              'Platform admin credentials are not loaded by the API. Save the Render variables and redeploy the API service.',
+        },
+      );
+    }
     if (tokenCredential != null && configuredTokens.contains(tokenCredential)) {
       return Response.json(body: {
         'status': 'success',
@@ -30,6 +48,15 @@ Future<Response> onRequest(RequestContext context) async {
         Platform.environment['WIRESPOT_PLATFORM_ADMIN_EMAIL'] ?? '';
     final expectedPassword =
         Platform.environment['WIRESPOT_PLATFORM_ADMIN_PASSWORD'] ?? '';
+    if (!emailConfigured || !passwordConfigured) {
+      return Response.json(
+        statusCode: 503,
+        body: {
+          'error':
+              'Platform admin email/password are not loaded by the API. Save the Render variables and redeploy the API service.',
+        },
+      );
+    }
     if (email == null ||
         password == null ||
         expectedEmail.isEmpty ||
