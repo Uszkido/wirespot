@@ -76,7 +76,7 @@ For another Git provider, use the same Docker settings: root directory
 - `GET /api/v1/sync/vouchers` & `POST /api/v1/sync/vouchers`: Sync generated voucher batches across devices.
 - `GET /api/v1/routers`: Sync router fleet inventory (MikroTik, Ruijie, OpenWrt, Omada, UniFi, Generic).
 - `GET /api/v1/commands/pending`: Return organization-scoped pending cloud commands.
-- `POST /api/v1/commands/pending`: Queue a `remote_reboot` or `router_command`
+- `POST /api/v1/commands/pending`: Queue a `remote_reboot`, single `router_command`, or organization-scoped `router_script` (1-64 commands) for the mobile agent
   for an online mobile agent; the agent executes it and acknowledges the result.
 - `POST /api/v1/commands/<id>/ack`: Record command completion or failure.
 - `POST /api/v1/telemetry`: Validate and retain organization-scoped telemetry

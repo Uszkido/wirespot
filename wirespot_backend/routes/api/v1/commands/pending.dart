@@ -22,7 +22,8 @@ Future<Response> onRequest(RequestContext context) async {
         );
       }
       final type = (payload['type'] as String).trim();
-      if (!{'remote_reboot', 'router_command'}.contains(type)) {
+      if (!{'remote_reboot', 'router_command', 'router_script'}
+          .contains(type)) {
         return Response.json(
           statusCode: 400,
           body: {'error': 'Unsupported command type.'},
@@ -39,6 +40,29 @@ Future<Response> onRequest(RequestContext context) async {
             'error': 'router_command requires a command up to 512 characters.',
           },
         );
+      }
+      if (type == 'router_script') {
+        final commands = payload['params'] is Map
+            ? (payload['params'] as Map)['commands']
+            : null;
+        final valid = commands is List &&
+            commands.isNotEmpty &&
+            commands.length <= 64 &&
+            commands.every(
+              (command) =>
+                  command is String &&
+                  command.trim().isNotEmpty &&
+                  command.length <= 512,
+            );
+        if (!valid) {
+          return Response.json(
+            statusCode: 400,
+            body: {
+              'error':
+                  'router_script requires 1-64 RouterOS commands, each up to 512 characters.',
+            },
+          );
+        }
       }
       final id = 'cmd_${DateTime.now().microsecondsSinceEpoch}';
       final command = <String, dynamic>{

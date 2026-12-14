@@ -1513,6 +1513,17 @@ table tbody tr:hover { background: #f3f9fd; }
 .operation-tile i { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: #38bdf8; }
 .operation-note { cursor: default; }
 .operation-note:hover { transform: none; border-color: var(--border-subtle); }
+.portal-preview-wrap { display: grid; grid-template-columns: 1fr minmax(240px, 320px); gap: 16px; align-items: center; margin: 18px 0 16px; padding: 14px; border: 1px solid var(--border-subtle); border-radius: 14px; background: rgba(255,255,255,.02); }
+.portal-preview-wrap h3 { margin: 4px 0; font-size: 17px; }
+.portal-preview-wrap p { color: var(--text-muted); font-size: 12px; line-height: 1.45; }
+.portal-preview { min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px; text-align: center; color: #eaf6ff; background: linear-gradient(145deg, #102d46, #07111f); border: 1px solid rgba(56,189,248,.4); border-radius: 16px; box-shadow: 0 12px 30px rgba(2,8,23,.35); }
+.portal-preview-logo { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: #06111f; background: #38bdf8; font-weight: 900; }
+.portal-preview span { max-width: 220px; color: #b8c9d9; font-size: 11px; line-height: 1.4; }
+.portal-preview-button { padding: 8px 18px; border: 0; border-radius: 999px; color: #04111c; background: #67e8f9; font: inherit; font-size: 12px; font-weight: 800; }
+.portal-preview small { color: #7d93a8; font-size: 10px; }
+.bridge-port-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.bridge-port-list label { display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-muted); font-size: 12px; }
+.bridge-port-list label:has(input:checked) { border-color: rgba(56,189,248,.65); color: var(--text-primary); background: rgba(56,189,248,.1); }
 .admin-page {
   display: block;
   height: auto;
@@ -1538,3 +1549,4 @@ table tbody tr:hover { background: #f3f9fd; }
 .admin-status-grid span { font-size: 13px; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .admin-shell { padding: 18px; } .admin-header { align-items: flex-start; flex-direction: column; } }
 @media (max-width: 800px) { .admin-grid, .admin-status-grid { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .portal-preview-wrap { grid-template-columns: 1fr; } }

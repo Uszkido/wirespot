@@ -831,10 +831,13 @@ document.addEventListener('DOMContentLoaded', () => {
   let wizardStep = 1;
   let wizardPreset = 'cafe';
   const wizardPresetValues = {
-    cafe: { ssid: 'WireSpot_Guest_WiFi', packageName: 'Café 1Hour Pass', speed: 3, duration: 60 },
-    hotel: { ssid: 'WireSpot_Hotel_WiFi', packageName: 'Hotel 24Hour Pass', speed: 10, duration: 1440 },
-    school: { ssid: 'WireSpot_Campus_WiFi', packageName: 'Student Daily Pass', speed: 5, duration: 1440 },
-    retail: { ssid: 'WireSpot_Free_WiFi', packageName: 'Retail 30Minute Pass', speed: 5, duration: 30 }
+    cafe: { title: 'Café & Restaurant', description: 'A clear guest welcome page with a short access pass.', brand: 'Welcome to WireSpot Wi‑Fi', copy: 'Connect in a few seconds. Ask staff for an access code.', ssid: 'WireSpot_Guest_WiFi', packageName: 'Café 1Hour Pass', speed: 3, duration: 60 },
+    hotel: { title: 'Hotel & Resort', description: 'A polished guest portal for room and visitor access.', brand: 'Welcome to your stay', copy: 'Use your room or visitor access code to continue.', ssid: 'WireSpot_Hotel_WiFi', packageName: 'Hotel 24Hour Pass', speed: 10, duration: 1440 },
+    school: { title: 'School & Campus', description: 'A simple sign-in page with safer student bandwidth limits.', brand: 'Campus Wi‑Fi', copy: 'Sign in with your student or staff access details.', ssid: 'WireSpot_Campus_WiFi', packageName: 'Student Daily Pass', speed: 5, duration: 1440 },
+    retail: { title: 'Retail & Business', description: 'A quick promotional page for short visits and customers.', brand: 'Welcome to our guest Wi‑Fi', copy: 'Get online while you shop, dine, or work with us.', ssid: 'WireSpot_Free_WiFi', packageName: 'Retail 30Minute Pass', speed: 5, duration: 30 },
+    apartment: { title: 'Apartment & Estate', description: 'Resident-friendly access with longer validity and fair sharing.', brand: 'Resident network', copy: 'Enter your resident access code to connect securely.', ssid: 'WireSpot_Residents', packageName: 'Resident 7Day Pass', speed: 8, duration: 10080 },
+    event: { title: 'Event & Pop-up', description: 'A fast, low-friction welcome page for temporary venues.', brand: 'Welcome to the event', copy: 'Enter the guest code provided by the event team.', ssid: 'WireSpot_Event_WiFi', packageName: 'Event 2Hour Pass', speed: 5, duration: 120 },
+    isp: { title: 'Community ISP', description: 'A subscriber portal designed for monthly hotspot operations.', brand: 'Connect to your community ISP', copy: 'Use your subscriber username and password to continue.', ssid: 'WireSpot_Community', packageName: 'Monthly Subscriber', speed: 10, duration: 43200 }
   };
   const showWizardStep = step => {
     wizardStep = step;
@@ -849,12 +852,25 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('wiz-package-name').value = values.packageName;
     document.getElementById('wiz-speed-limit').value = values.speed;
     document.getElementById('wiz-duration').value = values.duration;
+    document.getElementById('wiz-preview-title').textContent = values.title;
+    document.getElementById('wiz-preview-description').textContent = values.description;
+    document.getElementById('wiz-preview-brand').textContent = values.brand;
+    document.getElementById('wiz-preview-copy').textContent = values.copy;
   }));
   document.getElementById('btn-wiz-next-1')?.addEventListener('click', () => showWizardStep(2));
   document.getElementById('btn-wiz-back-2')?.addEventListener('click', () => showWizardStep(1));
-  document.getElementById('wiz-pppoe-enabled')?.addEventListener('change', event => {
+  const updateWanFields = () => {
+    const mode = document.getElementById('wiz-wan-mode')?.value || 'none';
     const fields = document.getElementById('wiz-pppoe-fields');
-    if (fields) fields.style.display = event.target.checked ? 'grid' : 'none';
+    const staticFields = document.getElementById('wiz-static-fields');
+    if (fields) fields.style.display = mode === 'pppoe' ? 'grid' : 'none';
+    if (staticFields) staticFields.style.display = mode === 'static' ? 'grid' : 'none';
+  };
+  document.getElementById('wiz-wan-mode')?.addEventListener('change', updateWanFields);
+  updateWanFields();
+  document.getElementById('wiz-bridge-enabled')?.addEventListener('change', event => {
+    const fields = document.getElementById('wiz-bridge-fields');
+    if (fields) fields.style.display = event.target.checked ? 'block' : 'none';
   });
   document.getElementById('btn-wiz-next-2')?.addEventListener('click', () => {
     const host = document.getElementById('wiz-router-host').value.trim();
@@ -871,21 +887,49 @@ document.addEventListener('DOMContentLoaded', () => {
     const profile = document.getElementById('wiz-package-name').value.trim() || 'WireSpot Guest Pass';
     const speed = document.getElementById('wiz-speed-limit').value || '3';
     const duration = document.getElementById('wiz-duration').value || '60';
-    const pppoeEnabled = document.getElementById('wiz-pppoe-enabled')?.checked === true;
+    const wanMode = document.getElementById('wiz-wan-mode')?.value || 'none';
+    const pppoeEnabled = wanMode === 'pppoe';
     const pppoeInterface = document.getElementById('wiz-pppoe-interface')?.value.trim() || 'ether1';
     const pppoeUser = document.getElementById('wiz-pppoe-user')?.value.trim() || '';
     const pppoePass = document.getElementById('wiz-pppoe-pass')?.value || '';
+    const staticAddress = document.getElementById('wiz-static-address')?.value.trim() || '';
+    const staticGateway = document.getElementById('wiz-static-gateway')?.value.trim() || '';
+    const staticDns = document.getElementById('wiz-static-dns')?.value.trim() || '1.1.1.1,8.8.8.8';
+    const bridgeEnabled = document.getElementById('wiz-bridge-enabled')?.checked === true;
+    const bridgeName = document.getElementById('wiz-bridge-name')?.value.trim() || 'bridge-wirespot';
+    const bridgeAddress = document.getElementById('wiz-bridge-address')?.value.trim() || '10.10.0.1/24';
+    const bridgePool = document.getElementById('wiz-bridge-pool')?.value.trim() || '10.10.0.10-10.10.0.254';
+    const bridgePorts = [...document.querySelectorAll('#wiz-bridge-ports input:checked')].map(input => input.value);
+    if (bridgeEnabled && bridgePorts.length < 1) {
+      showToast('Select at least one LAN port for the hotspot bridge.', 'error');
+      return;
+    }
     if (pppoeEnabled && (!pppoeUser || !pppoePass)) {
       showToast('Enter the ISP PPPoE username and password.', 'error');
+      return;
+    }
+    if (wanMode === 'static' && (!staticAddress || !staticGateway)) {
+      showToast('Enter the static WAN IP/CIDR and default gateway.', 'error');
       return;
     }
     const pppoeCommands = pppoeEnabled
       ? `\n/interface pppoe-client add name=pppoe-wan interface="${pppoeInterface}" user="${pppoeUser}" password="${pppoePass}" add-default-route=yes use-peer-dns=yes disabled=no\n/ip firewall nat add chain=srcnat out-interface=pppoe-wan action=masquerade comment="WireSpot PPPoE WAN"`
       : '';
+    const wanCommands = wanMode === 'dhcp'
+      ? `\n/ip dhcp-client add interface="${pppoeInterface}" add-default-route=yes use-peer-dns=yes disabled=no\n/ip firewall nat add chain=srcnat out-interface="${pppoeInterface}" action=masquerade comment="WireSpot DHCP WAN"`
+      : wanMode === 'static'
+        ? `\n/ip address add address="${staticAddress}" interface="${pppoeInterface}"\n/ip route add dst-address=0.0.0.0/0 gateway="${staticGateway}"\n/ip dns set servers="${staticDns}" allow-remote-requests=yes\n/ip firewall nat add chain=srcnat out-interface="${pppoeInterface}" action=masquerade comment="WireSpot static WAN"`
+        : '';
+    const bridgeCommands = bridgeEnabled && vendorKey === 'mikrotik'
+      ? `\n# Create the LAN bridge and attach the selected hotspot ports\n/interface bridge add name="${bridgeName}" protocol-mode=rstp\n${bridgePorts.map(interfaceName => `/interface bridge port add bridge="${bridgeName}" interface="${interfaceName}"`).join('\n')}\n/ip address add address="${bridgeAddress}" interface="${bridgeName}"\n/ip pool add name="wirespot-pool" ranges="${bridgePool}"\n/ip dhcp-server add name="wirespot-dhcp" interface="${bridgeName}" address-pool="wirespot-pool" disabled=no`
+      : '';
     const script = vendorKey === 'mikrotik'
       ? `# WireSpot MikroTik RouterOS hotspot setup\n# Target: ${host}:${port}\n# Review commands and apply them in a trusted RouterOS terminal.\n/interface wireless set [ find default-name=wlan1 ] ssid="${ssid}"\n/ip hotspot user profile add name="${profile}" rate-limit="${speed}M/${speed}M" session-timeout=${duration}m\n/ip service set api disabled=no port=${port}`
       : `# WireSpot ${vendor} connection profile\n# Target: ${host}:${port}\n# This vendor is managed through its controller/API connector.\n# Save this router, then configure credentials in the secure mobile app or cloud backend.\n# Hotspot profile: ${profile}\n# Speed: ${speed} Mbps · Duration: ${duration} minutes`;
-    document.getElementById('wiz-script-preview').value = script + (vendorKey === 'mikrotik' ? pppoeCommands : '');
+    document.getElementById('wiz-script-preview').value = script + bridgeCommands + (vendorKey === 'mikrotik' ? wanCommands + pppoeCommands : '');
+    document.getElementById('wiz-script-preview').dataset.bridgeEnabled = String(bridgeEnabled);
+    document.getElementById('wiz-script-preview').dataset.bridgeName = bridgeName;
+    document.getElementById('wiz-script-preview').dataset.bridgePorts = bridgePorts.join(',');
     showWizardStep(4);
   });
   document.getElementById('btn-wiz-back-4')?.addEventListener('click', () => showWizardStep(3));
@@ -893,7 +937,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!guardWebPermission('routerManagement')) return;
     const vendor = document.getElementById('wiz-router-vendor').selectedOptions[0].text;
     const host = document.getElementById('wiz-router-host').value.trim();
-    const router = { id: `router_${host.replace(/[^a-z0-9]+/gi, '_')}`, name: `${vendor.split(' / ')[0]}-${host}`, vendor, ip: host, port: Number(document.getElementById('wiz-router-port').value) || 8728, status: 'configured', users: 0, hotspotProfile: document.getElementById('wiz-package-name').value.trim(), pppoeEnabled: document.getElementById('wiz-pppoe-enabled')?.checked === true };
+    const script = document.getElementById('wiz-script-preview')?.value || '';
+    const router = { id: `router_${host.replace(/[^a-z0-9]+/gi, '_')}`, name: `${vendor.split(' / ')[0]}-${host}`, vendor, ip: host, port: Number(document.getElementById('wiz-router-port').value) || 8728, status: 'configured', users: 0, hotspotProfile: document.getElementById('wiz-package-name').value.trim(), wanMode: document.getElementById('wiz-wan-mode')?.value || 'none', bridgeName: document.getElementById('wiz-bridge-name')?.value.trim() || '', bridgePorts: [...document.querySelectorAll('#wiz-bridge-ports input:checked')].map(input => input.value), setupCommands: script };
     const existing = state.routers.findIndex(item => item.ip === host);
     if (existing >= 0) state.routers[existing] = { ...state.routers[existing], ...router };
     else state.routers.push(router);
@@ -903,7 +948,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cloudConfig?.url && cloudConfig.token) {
       try {
         await syncRouterInventory();
-        showToast(`Router saved locally and synced to WireSpot Cloud.`, 'success');
+        if (vendor.toLowerCase().includes('mikrotik') && script) {
+          const commands = script.split('\n').map(command => command.trim()).filter(command => command && !command.startsWith('#'));
+          const result = await cloudRequest('api/v1/commands/pending', { method: 'POST', body: JSON.stringify({ targetResourceId: router.id || host, type: 'router_script', params: { commands, source: 'setup_wizard' } }) });
+          state.events.unshift({ time: new Date().toTimeString().substring(0, 8), source: 'SetupWizard', desc: `Queued bridge, WAN, DHCP, and hotspot configuration (${result.id})`, status: 'info' });
+          saveState(); renderEvents();
+          showToast('Router saved and the setup plan was queued for the mobile agent.', 'success');
+        }
+        else showToast(`Router saved locally and synced to WireSpot Cloud.`, 'success');
       } catch (error) {
         showToast(`Router saved locally; cloud sync failed: ${error.message}`, 'error');
       }

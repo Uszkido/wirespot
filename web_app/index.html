@@ -952,6 +952,25 @@
             <div class="preset-title">Retail & Business</div>
             <div class="preset-desc">30-Min quick pass, 5 Mbps, promotional redirect.</div>
           </div>
+          <div class="preset-card" data-preset="apartment">
+            <div class="preset-icon">🏘️</div>
+            <div class="preset-title">Apartment & Estate</div>
+            <div class="preset-desc">7-day resident access, device sharing, and fair bandwidth.</div>
+          </div>
+          <div class="preset-card" data-preset="event">
+            <div class="preset-icon">🎪</div>
+            <div class="preset-title">Event & Pop-up</div>
+            <div class="preset-desc">2-hour guest access with a simple branded welcome page.</div>
+          </div>
+          <div class="preset-card" data-preset="isp">
+            <div class="preset-icon">🌐</div>
+            <div class="preset-title">Community ISP</div>
+            <div class="preset-desc">Monthly subscribers, PPPoE-ready profiles, and stronger isolation.</div>
+          </div>
+        </div>
+        <div class="portal-preview-wrap">
+          <div><span class="eyebrow">CAPTIVE PORTAL PREVIEW</span><h3 id="wiz-preview-title">Café & Restaurant</h3><p id="wiz-preview-description">A clear guest welcome page with a short access pass.</p></div>
+          <div class="portal-preview" id="wiz-portal-preview"><div class="portal-preview-logo">W</div><strong id="wiz-preview-brand">Welcome to WireSpot Wi‑Fi</strong><span id="wiz-preview-copy">Connect in a few seconds. Ask staff for an access code.</span><button type="button" class="portal-preview-button">Get online</button><small>Powered by WireSpot</small></div>
         </div>
         <div style="display: flex; justify-content: flex-end;">
           <button class="btn btn-primary" id="btn-wiz-next-1">Next <i class="fa-solid fa-arrow-right"></i></button>
@@ -985,13 +1004,32 @@
               id="wiz-router-pass" placeholder="••••••••"></div>
         </div>
         <div class="glass" style="padding: 12px; margin-top: 12px; border-color: rgba(52,211,153,.35);">
-          <label style="display:flex; gap:8px; align-items:center; font-weight:700;"><input type="checkbox" id="wiz-pppoe-enabled"> Configure PPPoE WAN (VPN not required for Internet uplink)</label>
+          <div class="form-group"><label>Internet uplink</label><select class="form-control" id="wiz-wan-mode"><option value="none">Already connected / skip</option><option value="dhcp">DHCP client</option><option value="pppoe">PPPoE account</option><option value="static">Static IP</option></select></div>
           <div id="wiz-pppoe-fields" style="display:none; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:10px;">
             <input type="text" class="form-control" id="wiz-pppoe-interface" placeholder="WAN interface (ether1)" value="ether1">
             <input type="text" class="form-control" id="wiz-pppoe-user" placeholder="ISP PPPoE username">
             <input type="password" class="form-control" id="wiz-pppoe-pass" placeholder="ISP PPPoE password">
           </div>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:8px;">PPPoE authenticates the router to your ISP. It does not replace secure router management; use LAN, API-SSL firewall rules, or the WireSpot cloud agent for management.</div>
+          <div id="wiz-static-fields" style="display:none; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:10px;">
+            <input type="text" class="form-control" id="wiz-static-address" placeholder="WAN IP/CIDR (e.g. 203.0.113.10/30)">
+            <input type="text" class="form-control" id="wiz-static-gateway" placeholder="Default gateway">
+            <input type="text" class="form-control" id="wiz-static-dns" placeholder="DNS servers (8.8.8.8,1.1.1.1)">
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:8px;">WireSpot can prepare the WAN address, route, DNS, masquerade, DHCP, bridge, and hotspot plan. Review the generated commands before sending them to a live router.</div>
+        </div>
+        <div class="glass bridge-config" style="padding: 12px; margin-top: 12px; border-color: rgba(56,189,248,.35);">
+          <label style="display:flex; gap:8px; align-items:center; font-weight:700;"><input type="checkbox" id="wiz-bridge-enabled" checked> Create a LAN bridge for hotspot ports</label>
+          <div id="wiz-bridge-fields" style="margin-top:10px;">
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+              <input type="text" class="form-control" id="wiz-bridge-name" value="bridge-wirespot" placeholder="Bridge name">
+              <input type="text" class="form-control" id="wiz-bridge-address" value="10.10.0.1/24" placeholder="LAN gateway address">
+              <input type="text" class="form-control" id="wiz-bridge-pool" value="10.10.0.10-10.10.0.254" placeholder="DHCP pool range">
+            </div>
+            <div class="bridge-port-list" id="wiz-bridge-ports" aria-label="Hotspot bridge ports">
+              <label><input type="checkbox" value="ether2" checked> ether2</label><label><input type="checkbox" value="ether3" checked> ether3</label><label><input type="checkbox" value="ether4" checked> ether4</label><label><input type="checkbox" value="ether5"> ether5</label><label><input type="checkbox" value="ether6"> ether6</label><label><input type="checkbox" value="ether7"> ether7</label><label><input type="checkbox" value="ether8"> ether8</label><label><input type="checkbox" value="ether9"> ether9</label><label><input type="checkbox" value="ether10"> ether10</label>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:8px;">Select every physical LAN port that should carry the hotspot. The WAN/PPPoE port is kept out of the bridge.</div>
+          </div>
         </div>
         <div style="display: flex; justify-content: space-between; margin-top: 12px;">
           <button class="btn btn-secondary" id="btn-wiz-back-2"><i class="fa-solid fa-arrow-left"></i> Back</button>
@@ -1031,6 +1069,7 @@
           <textarea class="form-control" id="wiz-script-preview" rows="5"
             style="font-family: monospace; font-size: 11px; line-height: 1.5;" readonly></textarea>
         </div>
+        <p id="wiz-deploy-note" style="font-size:12px;color:var(--text-muted);margin:0 0 12px;">Review the commands before sending. WireSpot queues them for the mobile agent; it does not claim success until the router acknowledges them.</p>
         <div style="display: flex; justify-content: space-between;">
           <button class="btn btn-secondary" id="btn-wiz-back-4"><i class="fa-solid fa-arrow-left"></i> Back</button>
           <button class="btn btn-primary" id="btn-wiz-deploy"><i class="fa-solid fa-rocket"></i> Deploy Now</button>

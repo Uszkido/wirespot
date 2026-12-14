@@ -159,6 +159,53 @@ class CloudCommandService {
             },
           );
 
+        case 'router_script':
+          final routerId = command.targetResourceId;
+          final rawCommands = command.params['commands'];
+          if (routerId == null || routerId.isEmpty || rawCommands is! List) {
+            throw StateError(
+              'Router script requires a target router and command list.',
+            );
+          }
+          final commands = rawCommands
+              .whereType<String>()
+              .map((commandText) => commandText.trim())
+              .where(
+                (commandText) =>
+                    commandText.isNotEmpty && !commandText.startsWith('#'),
+              )
+              .toList(growable: false);
+          if (commands.isEmpty) {
+            throw StateError('Router script contains no executable commands.');
+          }
+          final router = await _routerRepository.getRouter(routerId);
+          if (router == null) throw StateError('Target router was not found.');
+          final rawAttributes = command.params['attributes'];
+          final attributes = rawAttributes is Map
+              ? rawAttributes.map(
+                  (key, value) => MapEntry(key.toString(), value.toString()),
+                )
+              : const <String, String>{};
+          final records = <Map<String, String>>[];
+          for (final commandText in commands) {
+            final response = await _routerConnectionService.execute(
+              router,
+              commandText,
+              attributes: attributes,
+            );
+            records.addAll(response.records);
+          }
+          return CloudCommandExecutionResult(
+            commandId: command.id,
+            type: command.type,
+            success: true,
+            resultPayload: {
+              'action': 'router_script_executed',
+              'commandCount': commands.length,
+              'records': records,
+            },
+          );
+
         case 'sync_pull':
           final syncCount = await _cloudSyncService.syncPending();
           return CloudCommandExecutionResult(
