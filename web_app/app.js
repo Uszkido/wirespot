@@ -351,7 +351,16 @@ document.addEventListener('DOMContentLoaded', () => {
     set('ops-profiles', state.userProfiles.length);
     set('ops-queue', state.cloudQueue.filter(item => item.status === 'pending').length);
     set('ops-bindings', state.wireGuardConfigs.length);
-    const cloud = readCloudConfig();
+    // This renderer runs during the initial page paint, before the cloud
+    // controls and their readCloudConfig helper are initialized. Read the
+    // persisted values directly here so one early summary cannot abort the
+    // rest of dashboard setup (including authentication handlers).
+    let cloud = {};
+    try {
+      cloud = JSON.parse(localStorage.getItem('wirespot_web_cloud_config') || '{}');
+    } catch (_) {
+      cloud = {};
+    }
     set('ops-deployment', cloud.url && cloud.token ? 'Connected' : 'Offline');
   };
   document.querySelectorAll('[data-operation-tab]').forEach(button => button.addEventListener('click', () => {
