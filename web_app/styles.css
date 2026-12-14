@@ -1504,6 +1504,15 @@ table tbody tr:hover { background: #f3f9fd; }
 .section-subtitle { margin: 6px 0 0; color: var(--text-muted); font-size: 13px; }
 .privacy-note { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 18px; padding: 12px 14px; border: 1px solid rgba(56,189,248,.22); border-radius: 12px; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
 .privacy-note i { color: #38bdf8; margin-top: 2px; }
+.workspace-operations { margin: 20px 0; padding: 22px; }
+.operations-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.operation-tile { min-height: 92px; display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 4px 10px; padding: 15px; text-align: left; color: inherit; background: rgba(255,255,255,.025); border: 1px solid var(--border-subtle); border-radius: 12px; cursor: pointer; font: inherit; }
+.operation-tile:hover { border-color: #38bdf8; transform: translateY(-1px); }
+.operation-tile strong { font-size: 20px; color: var(--text-primary); }
+.operation-tile span { grid-column: 1 / -1; color: var(--text-muted); font-size: 12px; }
+.operation-tile i { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: #38bdf8; }
+.operation-note { cursor: default; }
+.operation-note:hover { transform: none; border-color: var(--border-subtle); }
 .admin-page { min-height: 100vh; background: var(--bg); color: var(--text-primary); }
 .admin-shell { max-width: 1240px; margin: 0 auto; padding: 32px; }
 .admin-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
