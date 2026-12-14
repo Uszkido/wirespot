@@ -24,3 +24,6 @@ services:
         sync: false
       - key: WIRESPOT_ENTITLEMENT_ADMIN_TOKEN
         sync: false
+      # Required only for the restricted platform usage dashboard.
+      - key: WIRESPOT_PLATFORM_ADMIN_TOKENS
+        sync: false

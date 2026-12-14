@@ -12,6 +12,12 @@ random tokens separated by commas. Do not reuse a customer session token and do
 not put this value in the repository. Restrict the API and hosting accounts to
 the small group that operates WireSpot.
 
+On Render, open the `wirespot-api` service, choose **Environment**, add
+`WIRESPOT_PLATFORM_ADMIN_TOKENS`, enter a long random value, save, and redeploy.
+For example, generate one locally with `openssl rand -base64 48` (or a password
+manager), then paste it into Render. Never paste the value into GitHub issues,
+source files, screenshots, or the customer dashboard.
+
 The page calls `GET /api/v1/admin/clients` with the token and returns:
 
 - active installations (heartbeat received within five minutes);
