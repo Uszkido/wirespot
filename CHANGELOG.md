@@ -4,6 +4,19 @@ All notable WireSpot changes should be documented here.
 
 The format follows practical release notes for operators and maintainers.
 
+## 1.1.2+37 - 2026-12-14
+
+Update delivery and platform operations release.
+
+### Added
+
+- In-app Android update download and installation flow.
+- Updated administrative web workspace and production sync tooling.
+
+### Changed
+
+- Increased the Android version code so this build can update the previous release.
+
 ## 1.1.1+36 - 2026-12-14
 
 Production-readiness and documentation update.
