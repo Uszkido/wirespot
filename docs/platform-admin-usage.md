@@ -7,18 +7,15 @@ platform-admin page at `/admin.html` in the web deployment.
 
 ## Enable the administrator endpoint
 
-Set `WIRESPOT_PLATFORM_ADMIN_EMAIL` and `WIRESPOT_PLATFORM_ADMIN_PASSWORD` on
-the API service for the admin sign-in. Do not reuse a customer password and do
-not put either value in the repository. Restrict the API and hosting accounts
-to the small group that operates WireSpot.
+Set `WIRESPOT_PLATFORM_ADMIN_TOKENS` on the API service to one or more long,
+random tokens separated by commas. The web dashboard uses this token directly;
+no customer email/password login is exposed. Do not reuse a customer session
+token and do not put the admin token in the repository.
 
-`WIRESPOT_PLATFORM_ADMIN_TOKENS` remains available for controlled automation,
-but the web dashboard uses the email/password login and an eight-hour session.
-
-On Render, open the `wirespot-api` service, choose **Environment**, add the two
-admin variables, save, and redeploy. Generate a strong password locally or in a
-password manager. Never paste the value into GitHub issues, source files,
-screenshots, or the customer dashboard.
+On Render, open the `wirespot-api` service, choose **Environment**, add
+`WIRESPOT_PLATFORM_ADMIN_TOKENS`, enter a long random value, save, and redeploy.
+Never paste the value into GitHub issues, source files, screenshots, or the
+customer dashboard.
 
 The page calls `GET /api/v1/admin/clients` with the token and returns:
 
