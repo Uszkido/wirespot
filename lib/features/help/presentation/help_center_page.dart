@@ -274,10 +274,12 @@ class _RouterGuideSheet extends StatelessWidget {
             const _RouterGuideSection(
               title: 'MikroTik RouterOS',
               steps: [
+                'For a brand-new router, open Routers > Add MikroTik > Guided first-time setup. The wizard generates the API, hotspot, DHCP, firewall, NAT, VPN, and optional load-balancing plan.',
                 'Create a least-privilege WireSpot user in System > Users.',
                 'Enable API on port 8728 or API-SSL on 8729.',
                 'Restrict the API service in IP > Services and the firewall.',
                 'In WireSpot, choose MikroTik, enter the router address, port, username, and password, then run Test connection.',
+                'After Test connection succeeds, hotspot users, vouchers, sessions, profiles, firewall/NAT controls, and reports are managed in WireSpot. WinBox and MikroTik are not required for normal operation.',
               ],
             ),
             const _RouterGuideSection(
@@ -308,6 +310,8 @@ class _RouterGuideSheet extends StatelessWidget {
               title: 'After connecting',
               steps: [
                 'Run dashboard discovery and confirm the identity matches the intended router.',
+                'Open Hotspot and use the guided setup preset; inspect the preflight result before applying changes.',
+                'Use Hotspot > Users, Profiles, Sessions, and Vouchers for day-to-day customer management.',
                 'Create a backup before applying hotspot, PPPoE, or RADIUS changes.',
                 'Use the preflight checks and test one subscriber before serving customers.',
               ],

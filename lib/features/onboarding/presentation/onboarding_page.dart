@@ -357,7 +357,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Create vouchers, manage sessions, and configure a hotspot preset. Enable RADIUS in setup to authenticate users through FreeRADIUS or another compatible server.',
+            'Create vouchers, manage sessions, and configure a hotspot preset directly in WireSpot. After the router API is connected, WinBox and MikroTik are not required for normal hotspot operation. Enable RADIUS in setup to authenticate users through FreeRADIUS or another compatible server.',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyLarge,
           ),
