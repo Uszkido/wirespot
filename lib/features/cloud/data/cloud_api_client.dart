@@ -119,27 +119,6 @@ class CloudApiClient {
     return response.statusCode == 200 || response.statusCode == 201;
   }
 
-  Future<bool> postAppPresence({
-    required String clientId,
-    required String platform,
-    required String appVersion,
-    String? deviceLabel,
-    String? region,
-  }) async {
-    final response = await postJson(
-      'clients',
-      data: {
-        'clientId': clientId,
-        'platform': platform,
-        'appVersion': appVersion,
-        if (deviceLabel != null && deviceLabel.trim().isNotEmpty)
-          'deviceLabel': deviceLabel.trim(),
-        if (region != null && region.trim().isNotEmpty) 'region': region.trim(),
-      },
-    );
-    return response.statusCode == 200 || response.statusCode == 201;
-  }
-
   Future<bool> uploadCloudBackup(Map<String, Object?> payloadJson) async {
     final response = await postJson('backup/upload', data: payloadJson);
     return response.statusCode == 200 || response.statusCode == 201;

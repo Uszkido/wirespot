@@ -71,10 +71,13 @@ class CloudTelemetryService {
     if (entitlementService == null) return;
     try {
       final entitlement = await entitlementService.load();
-      await _apiClient.postAppPresence(
-        clientId: entitlement.deviceId,
-        platform: defaultTargetPlatform.name,
-        appVersion: AppBranding.version,
+      await _apiClient.postJson(
+        'clients',
+        data: {
+          'clientId': entitlement.deviceId,
+          'platform': defaultTargetPlatform.name,
+          'appVersion': AppBranding.version,
+        },
       );
     } on Object {
       // Presence must never prevent router telemetry or local sync.
