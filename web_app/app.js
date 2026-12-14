@@ -344,6 +344,20 @@ document.addEventListener('DOMContentLoaded', () => {
     `).join('') : emptyRow(4, 'No events yet. Connect a router to begin monitoring.');
   };
 
+  const renderWorkspaceOperations = () => {
+    const set = (id, value) => { const element = document.getElementById(id); if (element) element.textContent = String(value); };
+    set('ops-users', state.hotspotUsers.length);
+    set('ops-sessions', state.sessions.length);
+    set('ops-profiles', state.userProfiles.length);
+    set('ops-queue', state.cloudQueue.filter(item => item.status === 'pending').length);
+    set('ops-bindings', state.wireGuardConfigs.length);
+    const cloud = readCloudConfig();
+    set('ops-deployment', cloud.url && cloud.token ? 'Connected' : 'Offline');
+  };
+  document.querySelectorAll('[data-operation-tab]').forEach(button => button.addEventListener('click', () => {
+    document.querySelector(`[data-tab="${button.dataset.operationTab}"]`)?.click();
+  }));
+
   let routerSearch = '';
   let routerVendor = 'all';
 
@@ -703,6 +717,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderSessions();
   renderVouchers();
   renderCloudQueue();
+  renderWorkspaceOperations();
   renderSummary();
   renderSetupGuide();
 
@@ -1447,6 +1462,7 @@ document.addEventListener('DOMContentLoaded', () => {
       failed.forEach(q => { q.status = 'pending'; });
       saveState();
       renderCloudQueue();
+      renderWorkspaceOperations();
       renderSummary();
       showToast(`Queued ${failed.length} failed operation${failed.length === 1 ? '' : 's'} for retry.`, 'success');
     });
@@ -1607,6 +1623,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderSessions();
       renderVouchers();
       renderHotspotUsers();
+      renderWorkspaceOperations();
       renderSummary();
       applyWebPermissions();
       showToast(refreshMessage, refreshMessage.includes('failed') ? 'error' : 'info');

@@ -395,6 +395,65 @@ class BackendStore {
     return true;
   }
 
+  static List<Map<String, dynamic>> accountSummaries() {
+    _ensureLoaded();
+    return _accounts.entries
+        .map((entry) => {
+              'email': entry.key,
+              'organizationId': entry.value['organizationId'],
+              'role': entry.value['role'] ?? 'owner',
+              'createdAt': entry.value['createdAt'],
+            })
+        .toList(growable: false);
+  }
+
+  static List<Map<String, dynamic>> sessionSummaries() {
+    _ensureLoaded();
+    final now = DateTime.now().toUtc();
+    return _sessions.values.map((session) {
+      final expiresAt =
+          DateTime.tryParse(session['expiresAt']?.toString() ?? '');
+      return {
+        'organizationId': session['organizationId'],
+        'role': session['role'],
+        'expiresAt': session['expiresAt'],
+        'active': expiresAt != null && expiresAt.isAfter(now),
+      };
+    }).toList(growable: false);
+  }
+
+  static List<Map<String, dynamic>> pairingSummaries() {
+    _ensureLoaded();
+    final now = DateTime.now().toUtc();
+    return _pairingCodes.values.map((pairing) {
+      final expiresAt =
+          DateTime.tryParse(pairing['expiresAt']?.toString() ?? '');
+      return {
+        'organizationId': pairing['organizationId'],
+        'expiresAt': pairing['expiresAt'],
+        'active': expiresAt != null && expiresAt.isAfter(now),
+      };
+    }).toList(growable: false);
+  }
+
+  static List<Map<String, dynamic>> commandSummaries() {
+    _ensureLoaded();
+    final result = <Map<String, dynamic>>[];
+    for (final entry in _commands.entries) {
+      for (final command in entry.value) {
+        result.add({
+          'organizationId': entry.key,
+          'id': command['id'],
+          'type': command['type'],
+          'status': command['status'] ?? 'pending',
+          'createdAt': command['createdAt'] ?? command['queuedAt'],
+          'targetResourceId': command['targetResourceId'],
+        });
+      }
+    }
+    return result;
+  }
+
   static Map<String, dynamic>? entitlementFor(String orgId) {
     _ensureLoaded();
     return _entitlements[orgId];

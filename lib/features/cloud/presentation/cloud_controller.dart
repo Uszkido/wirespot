@@ -212,6 +212,7 @@ class CloudController extends StateNotifier<CloudState> {
       );
       await _settingsService.saveSession(session);
       await load();
+      await _telemetryService?.collectAndPostTelemetry();
       state = state.copyWith(successMessage: () => 'Cloud session activated.');
       return true;
     } catch (error) {
@@ -259,6 +260,7 @@ class CloudController extends StateNotifier<CloudState> {
       await _settingsService.saveSession(session);
       await load();
       await _restoreCloudWorkspaceIfEmpty();
+      await _telemetryService?.collectAndPostTelemetry();
       state = state.copyWith(
         successMessage: () => 'Welcome back! Signed in as $email.',
       );
@@ -303,6 +305,7 @@ class CloudController extends StateNotifier<CloudState> {
       );
       await load();
       await _restoreCloudWorkspaceIfEmpty();
+      await _telemetryService?.collectAndPostTelemetry();
       state = state.copyWith(
         successMessage: () => 'Companion device paired successfully.',
       );
