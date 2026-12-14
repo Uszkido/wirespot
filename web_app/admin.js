@@ -35,6 +35,14 @@
     const token = $('admin-token').value.trim();
     if ((!email || !password) && !token) return error('Enter the administrator email/password or platform token.');
     try {
+      if (token) {
+        // A configured platform token is already the admin credential; use it
+        // directly so token-based deployments do not depend on the login
+        // exchange route being rolled out at the same time as hosting.
+        sessionStorage.setItem('wirespot_platform_admin_session', token);
+        await load(); auth.hidden = true; dashboard.hidden = false; error('');
+        return;
+      }
       const response = await fetch(`${base}/api/v1/admin/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(token ? { token } : { email, password }) });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload.accessToken) throw new Error(payload.error || 'Administrator sign-in failed.');
