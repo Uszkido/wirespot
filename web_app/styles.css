@@ -1445,3 +1445,58 @@ table tbody tr:hover { background: #f3f9fd; }
 .getting-started-step { background: #fff; border-color: #dce5ef; }
 .getting-started-step:hover { background: #f1faff; border-color: #7cc6eb; }
 .status-indicator { background: #effaf6; border-color: #b7ead7; }
+
+/* Operations forms use one predictable control language on every screen. */
+.form-group { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.form-group > label, .modal-card label {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.form-control {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+}
+.form-control::placeholder { color: var(--text-muted); opacity: .8; }
+.fleet-toolbar { display: grid; grid-template-columns: minmax(180px, 1fr) 150px auto; gap: 10px; align-items: center; }
+.router-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 180px; }
+.router-actions .btn { min-height: 32px; padding: 6px 9px; font-size: 11px; }
+.table-container { overflow-x: auto; }
+
+@media (max-width: 900px) {
+  .sidebar { width: 232px; }
+  .header { padding: 0 18px; }
+  .header-actions .btn-primary { font-size: 0; width: 38px; padding: 8px; }
+  .header-actions .btn-primary i { font-size: 14px; margin: 0; }
+  .content-body { padding: 18px; }
+}
+
+@media (max-width: 600px) {
+  body { overflow: hidden; }
+  .main-wrapper { min-width: 0; }
+  .header { padding: 10px 12px; min-height: 64px; }
+  .header-title h1 { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header-actions { margin-left: auto; }
+  .header-actions .btn-secondary#btn-open-auth { display: none; }
+  .status-indicator { max-width: 40px; overflow: hidden; padding: 7px; }
+  .status-indicator span { display: none; }
+  .content-body { padding: 12px; overflow-x: hidden; }
+  .fleet-toolbar { grid-template-columns: 1fr 1fr; }
+  .fleet-toolbar .btn { grid-column: 1 / -1; width: 100%; }
+  .card-header { align-items: stretch; }
+  .card-header h2 { font-size: 18px; }
+  .wizard-pane > div[style*="grid-template-columns"],
+  .wizard-pane > div[style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr !important; }
+  .wizard-pane .btn { min-height: 42px; }
+  .modal-card { padding: 16px; }
+  .modal-card.wide { width: calc(100vw - 20px); }
+  table { min-width: 720px; }
+  .table-container { margin: 0 -2px; border-radius: 10px; }
+}

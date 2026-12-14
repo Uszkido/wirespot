@@ -282,8 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // ─── Navigation Logic ───
-  document.querySelectorAll('.nav-item').forEach(item => {
-    item.addEventListener('click', () => {
+  const activateTab = item => {
       document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
 
@@ -305,10 +304,24 @@ document.addEventListener('DOMContentLoaded', () => {
         'tab-about': 'About WireSpot'
       };
       document.getElementById('page-title').textContent = titleMap[targetTab] || 'Dashboard';
+      history.replaceState(null, '', `#${targetTab.replace(/^tab-/, '')}`);
       document.querySelector('.sidebar')?.classList.remove('mobile-open');
       document.getElementById('btn-mobile-menu')?.setAttribute('aria-expanded', 'false');
+  };
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.setAttribute('role', 'button');
+    item.setAttribute('tabindex', '0');
+    item.addEventListener('click', () => activateTab(item));
+    item.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        activateTab(item);
+      }
     });
   });
+
+  const initialTab = location.hash ? document.querySelector(`[data-tab="tab-${location.hash.slice(1)}"]`) : null;
+  if (initialTab) activateTab(initialTab);
 
   const mobileMenuButton = document.getElementById('btn-mobile-menu');
   mobileMenuButton?.addEventListener('click', () => {
@@ -350,11 +363,12 @@ document.addEventListener('DOMContentLoaded', () => {
         <td>${r.port}</td>
         <td><span class="badge badge-${r.status === 'online' ? 'success' : r.status === 'restarting' ? 'warning' : 'info'}"><i class="fa-solid fa-${r.status === 'online' ? 'check' : r.status === 'restarting' ? 'rotate' : 'circle-info'}"></i> ${r.status}</span></td>
         <td>${r.users} Users</td>
-        <td>
-          <button class="btn btn-primary btn-open-cli" data-router="${r.name}" style="padding: 4px 10px; font-size: 11px; margin-right: 4px;"><i class="fa-solid fa-terminal"></i> CLI</button>
-          <button class="btn btn-secondary btn-edit-router" data-router="${r.name}" style="padding: 4px 10px; font-size: 11px; margin-right: 4px;"><i class="fa-solid fa-pen"></i> Edit</button>
-          <button class="btn btn-secondary btn-reboot" data-router="${r.name}" style="padding: 4px 10px; font-size: 11px; margin-right: 4px;"><i class="fa-solid fa-power-off"></i> Reboot</button>
-          <button class="btn btn-danger btn-delete-router" data-router="${r.name}" style="padding: 4px 10px; font-size: 11px;"><i class="fa-solid fa-trash"></i> Remove</button>
+        <td><div class="router-actions">
+          <button class="btn btn-primary btn-open-cli" data-router="${r.name}"><i class="fa-solid fa-terminal"></i> CLI</button>
+          <button class="btn btn-secondary btn-edit-router" data-router="${r.name}"><i class="fa-solid fa-pen"></i> Edit</button>
+          <button class="btn btn-secondary btn-reboot" data-router="${r.name}"><i class="fa-solid fa-power-off"></i> Reboot</button>
+          <button class="btn btn-danger btn-delete-router" data-router="${r.name}"><i class="fa-solid fa-trash"></i> Remove</button>
+        </div>
         </td>
       </tr>
     `).join('') : emptyRow(7, state.routers.length ? 'No routers match these filters.' : 'No routers connected. Use Add Router or pair a device.');
@@ -388,7 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.querySelectorAll('.btn-edit-router').forEach(b => {
-      b.addEventListener('click', () => {
+      b.addEventListener('click', async () => {
         if (!guardWebPermission('routerManagement')) return;
         const router = state.routers.find(item => item.name === b.getAttribute('data-router'));
         if (!router) return;
@@ -412,12 +426,17 @@ document.addEventListener('DOMContentLoaded', () => {
         saveState();
         renderRouters();
         renderSummary();
-        showToast(`${name} updated.`, 'success');
+        try {
+          await syncRouterInventory();
+          showToast(`${name} updated and synchronized.`, 'success');
+        } catch (error) {
+          showToast(`${name} updated locally; cloud sync failed: ${error.message}`, 'warning');
+        }
       });
     });
 
     document.querySelectorAll('.btn-delete-router').forEach(b => {
-      b.addEventListener('click', () => {
+      b.addEventListener('click', async () => {
         if (!guardWebPermission('routerManagement')) return;
         const name = b.getAttribute('data-router');
         const index = state.routers.findIndex(item => item.name === name);
@@ -427,7 +446,12 @@ document.addEventListener('DOMContentLoaded', () => {
         renderRouters();
         renderSummary();
         renderSetupGuide();
-        showToast(`${name} removed.`, 'info');
+        try {
+          await syncRouterInventory();
+          showToast(`${name} removed and synchronized.`, 'info');
+        } catch (error) {
+          showToast(`${name} removed locally; cloud sync failed: ${error.message}`, 'warning');
+        }
       });
     });
   };
@@ -854,10 +878,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const cloudConfig = readCloudConfig?.();
     if (cloudConfig?.url && cloudConfig.token) {
       try {
-        await cloudRequest('api/v1/routers', {
-          method: 'POST',
-          body: JSON.stringify({ routers: state.routers })
-        });
+        await syncRouterInventory();
         showToast(`Router saved locally and synced to WireSpot Cloud.`, 'success');
       } catch (error) {
         showToast(`Router saved locally; cloud sync failed: ${error.message}`, 'error');
@@ -1241,6 +1262,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (!response.ok) throw new Error(payload.error || `Cloud request failed (${response.status}).`);
     return payload;
+  };
+
+  // Keep router mutations consistent across the browser, mobile app, and API.
+  // The API accepts an idempotent inventory merge, so retrying this request is
+  // safe and never removes routers created on another device.
+  const syncRouterInventory = async () => {
+    const config = readCloudConfig();
+    if (!config.url || !config.token) return false;
+    await cloudRequest('api/v1/routers', {
+      method: 'POST',
+      body: JSON.stringify({ routers: state.routers })
+    });
+    return true;
   };
 
   let cloudHydrationInFlight = false;
