@@ -1118,6 +1118,10 @@ class _MikroTikProvisioningDialogState
   final _addressController = TextEditingController(text: '10.10.0.1/24');
   final _poolController = TextEditingController(text: '10.10.0.10-10.10.0.254');
   final _dnsController = TextEditingController(text: 'wifi.wirespot.local');
+  final _vpnNameController = TextEditingController(text: 'wirespot-wg');
+  final _vpnAddressController = TextEditingController(text: '10.77.0.2/24');
+  final _vpnPeerController = TextEditingController();
+  final _vpnEndpointController = TextEditingController();
   MikroTikProvisioningPlan? _plan;
   String? _error;
 
@@ -1127,6 +1131,10 @@ class _MikroTikProvisioningDialogState
     _addressController.dispose();
     _poolController.dispose();
     _dnsController.dispose();
+    _vpnNameController.dispose();
+    _vpnAddressController.dispose();
+    _vpnPeerController.dispose();
+    _vpnEndpointController.dispose();
     super.dispose();
   }
 
@@ -1142,6 +1150,10 @@ class _MikroTikProvisioningDialogState
             dnsName: _dnsController.text,
             apiPort: widget.apiPort,
             enableSsl: widget.useSsl,
+            vpnName: _vpnNameController.text,
+            vpnAddress: _vpnAddressController.text,
+            vpnPeerPublicKey: _vpnPeerController.text,
+            vpnEndpoint: _vpnEndpointController.text,
           );
       setState(() {
         _plan = plan;
@@ -1193,6 +1205,43 @@ class _MikroTikProvisioningDialogState
                 decoration: const InputDecoration(
                   labelText: 'Captive portal DNS name',
                   helperText: 'Example: wifi.wirespot.local',
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Divider(),
+              const SizedBox(height: 8),
+              Text(
+                'Secure remote access (WireGuard)',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Use the same WireGuard tunnel on the phone and router for remote management. Leave the peer fields blank if the tunnel is already configured in WireSpot.',
+              ),
+              TextField(
+                controller: _vpnNameController,
+                decoration: const InputDecoration(
+                  labelText: 'WireGuard interface name',
+                ),
+              ),
+              TextField(
+                controller: _vpnAddressController,
+                decoration: const InputDecoration(
+                  labelText: 'Router tunnel address',
+                  helperText: 'Example: 10.77.0.2/24',
+                ),
+              ),
+              TextField(
+                controller: _vpnPeerController,
+                decoration: const InputDecoration(
+                  labelText: 'WireSpot server public key (optional)',
+                ),
+              ),
+              TextField(
+                controller: _vpnEndpointController,
+                decoration: const InputDecoration(
+                  labelText: 'WireSpot server endpoint (optional)',
+                  helperText: 'Example: vpn.example.com',
                 ),
               ),
               if (_error != null) ...[

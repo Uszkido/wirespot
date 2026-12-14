@@ -56,6 +56,7 @@ class BackupService {
     final voucherHistory = await _database
         .select(_database.voucherHistory)
         .get();
+    final sales = await _database.select(_database.sales).get();
     final groups = await _database.select(_database.routerGroups).get();
     final wgConfigs = await _wireGuardVpnService.getSavedTunnels();
 
@@ -191,6 +192,19 @@ class BackupService {
             'note': voucher.note,
           },
       ],
+      sales: [
+        for (final sale in sales)
+          {
+            'id': sale.id,
+            'voucherId': sale.voucherId,
+            'routerId': sale.routerId,
+            'amountMinor': sale.amountMinor,
+            'currency': sale.currency,
+            'paymentMethod': sale.paymentMethod,
+            'soldAt': sale.soldAt.toUtc().toIso8601String(),
+            'note': sale.note,
+          },
+      ],
       routerGroups: [
         for (final g in groups)
           {
@@ -292,6 +306,30 @@ class BackupService {
                 DateTime.tryParse(p['createdAt']?.toString() ?? '') ??
                     DateTime.now(),
               ),
+            ),
+          );
+    }
+
+    for (final sale in payload.sales) {
+      final id = sale['id']?.toString();
+      final routerId = sale['routerId']?.toString();
+      if (id == null || id.trim().isEmpty || routerId == null) continue;
+      await _database
+          .into(_database.sales)
+          .insertOnConflictUpdate(
+            SalesCompanion.insert(
+              id: id,
+              voucherId: Value(sale['voucherId']?.toString()),
+              routerId: routerId,
+              amountMinor:
+                  _intValue(sale['amountMinor'] ?? sale['amount']) ?? 0,
+              currency: Value(sale['currency']?.toString() ?? 'NGN'),
+              paymentMethod: Value(sale['paymentMethod']?.toString()),
+              soldAt: Value(
+                DateTime.tryParse(sale['soldAt']?.toString() ?? '') ??
+                    DateTime.now(),
+              ),
+              note: Value(sale['note']?.toString()),
             ),
           );
     }

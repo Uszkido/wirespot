@@ -9,6 +9,7 @@ class BackupPayload {
     this.hotspotUsers = const [],
     this.sessions = const [],
     this.vouchers = const [],
+    this.sales = const [],
     this.routerGroups = const [],
     this.wireGuardConfigs = const [],
   });
@@ -22,6 +23,7 @@ class BackupPayload {
   final List<Map<String, Object?>> hotspotUsers;
   final List<Map<String, Object?>> sessions;
   final List<Map<String, Object?>> vouchers;
+  final List<Map<String, Object?>> sales;
   final List<Map<String, Object?>> routerGroups;
   final List<Map<String, Object?>> wireGuardConfigs;
 
@@ -36,6 +38,7 @@ class BackupPayload {
       'hotspotUsers': hotspotUsers,
       'sessions': sessions,
       'vouchers': vouchers,
+      'sales': sales,
       'routerGroups': routerGroups,
       'wireGuardConfigs': wireGuardConfigs,
     };
@@ -49,6 +52,7 @@ class BackupPayload {
     final rawUsers = json['hotspotUsers'];
     final rawSessions = json['sessions'];
     final rawVouchers = json['vouchers'];
+    final rawSales = json['sales'];
     final rawGroups = json['routerGroups'];
     final rawWg = json['wireGuardConfigs'];
     final rawVersion = json['version'];
@@ -70,6 +74,7 @@ class BackupPayload {
       hotspotUsers: _parseList(rawUsers),
       sessions: _parseList(rawSessions),
       vouchers: _parseList(rawVouchers),
+      sales: _parseList(rawSales),
       routerGroups: _parseList(rawGroups),
       wireGuardConfigs: _parseList(rawWg),
     );

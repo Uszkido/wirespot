@@ -98,6 +98,7 @@ class CloudBackupService {
         keyFields: const ['syncKey', 'id'],
       ),
       vouchers: _mergeRecords(local.vouchers, remote.vouchers),
+      sales: _mergeRecords(local.sales, remote.sales),
       routerGroups: _mergeRecords(local.routerGroups, remote.routerGroups),
       wireGuardConfigs: _mergeRecords(
         local.wireGuardConfigs,

@@ -1,8 +1,14 @@
 import 'dart:async';
 import '../../../voucher/domain/entities/voucher_entity.dart';
+import '../../../reports/domain/entities/sale_entity.dart';
+import '../../../reports/domain/repositories/report_repository.dart';
 import '../entities/payment_gateway_entity.dart';
 
 class PaymentService {
+  PaymentService({ReportRepository? reportRepository})
+    : _reportRepository = reportRepository;
+
+  final ReportRepository? _reportRepository;
   final List<VoucherPurchaseTransaction> _transactions = [];
 
   List<VoucherPurchaseTransaction> get transactions =>
@@ -17,6 +23,7 @@ class PaymentService {
     required PaymentGatewayProvider provider,
     required String reference,
     required String customerEmail,
+    String routerId = '',
   }) async {
     // Simulate gateway verification API response (200 OK)
     await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -39,6 +46,22 @@ class PaymentService {
     );
 
     _transactions.insert(0, transaction);
+    final reportRepository = _reportRepository;
+    if (reportRepository != null) {
+      await reportRepository.recordSale(
+        SaleEntity(
+          id: transaction.id,
+          voucherId: transaction.issuedVoucherCode,
+          routerId: routerId,
+          amountMinor: (transaction.amount * 100).round(),
+          currency: transaction.currency,
+          paymentMethod: provider.label,
+          soldAt: transaction.createdAt,
+          note:
+              'Checkout ${transaction.reference} — ${transaction.customerEmail}',
+        ),
+      );
+    }
     return transaction;
   }
 

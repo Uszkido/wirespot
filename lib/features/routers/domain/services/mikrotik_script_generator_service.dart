@@ -14,6 +14,10 @@ class MikroTikScriptGeneratorService {
     int apiPort = 8728,
     bool enableSsl = true,
     bool isRouterOsV7 = true,
+    String vpnName = 'wirespot-wg',
+    String vpnAddress = '10.77.0.2/24',
+    String vpnPeerPublicKey = '',
+    String vpnEndpoint = '',
   }) {
     _validate(username, password, apiPort);
     final interfaceName = lanInterface.trim();
@@ -42,6 +46,14 @@ class MikroTikScriptGeneratorService {
     final safeDns = _quote(portalDns);
     final safeGateway = _quote(gateway);
     final safeNetwork = _quote(network);
+    final safeVpnName = _quote(
+      vpnName.trim().isEmpty ? 'wirespot-wg' : vpnName.trim(),
+    );
+    final safeVpnAddress = _quote(
+      vpnAddress.trim().isEmpty ? '10.77.0.2/24' : vpnAddress.trim(),
+    );
+    final safeVpnPeer = _quote(vpnPeerPublicKey.trim());
+    final safeVpnEndpoint = _quote(vpnEndpoint.trim());
     final apiSsl = enableSsl
         ? '/ip service set api-ssl disabled=no port=${apiPort + 1}'
         : '# API-SSL left disabled; use WireGuard or a trusted LAN.';
@@ -77,6 +89,14 @@ class MikroTikScriptGeneratorService {
               'Creates a RouterOS hotspot profile and service using the selected LAN interface.',
           command:
               ':if ([:len [/ip hotspot profile find name="wirespot-profile"]] = 0) do={ /ip hotspot profile add name="wirespot-profile" hotspot-address=$safeGateway dns-name=$safeDns html-directory=hotspot }\n:if ([:len [/ip hotspot find name="wirespot-hotspot"]] = 0) do={ /ip hotspot add name="wirespot-hotspot" interface="$safeInterface" address-pool="wirespot-pool" profile="wirespot-profile" disabled=no }\n:if ([:len [/ip hotspot user profile find name="wirespot-default"]] = 0) do={ /ip hotspot user profile add name="wirespot-default" shared-users=1 }',
+        ),
+        MikroTikProvisioningStep(
+          title: 'Set up secure remote access (WireGuard)',
+          description:
+              'Creates the router-side WireGuard interface so WireSpot can work remotely. The peer key and endpoint remain explicit inputs.',
+          command: safeVpnPeer.isEmpty
+              ? '# Add the WireSpot server public key and endpoint, then run: /interface wireguard add name="$safeVpnName" listen-port=51820; /ip address add address="$safeVpnAddress" interface="$safeVpnName"; # add the peer with the server public key and endpoint'
+              : '/interface wireguard add name="$safeVpnName" listen-port=51820\n/ip address add address="$safeVpnAddress" interface="$safeVpnName"\n/interface wireguard peers add interface="$safeVpnName" public-key="$safeVpnPeer" endpoint-address="$safeVpnEndpoint" endpoint-port=51820 allowed-address=0.0.0.0/0 persistent-keepalive=25',
         ),
         const MikroTikProvisioningStep(
           title: 'Verify before connecting WireSpot',

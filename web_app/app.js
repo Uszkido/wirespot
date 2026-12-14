@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
     userProfiles: [],
     sessions: [],
     vouchers: [],
+    sales: [],
     telemetry: [],
     printers: [],
     routerGroups: [],
@@ -40,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
     userProfiles: [],
     sessions: [],
     vouchers: [],
+    sales: [],
     printers: [],
     routerGroups: [],
     wireGuardConfigs: [],
@@ -91,6 +93,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (Array.isArray(backup.userProfiles)) state.userProfiles = backup.userProfiles;
     if (Array.isArray(backup.sessions)) state.sessions = backup.sessions;
+    if (Array.isArray(backup.sales)) {
+      state.sales = backup.sales.map(sale => ({
+        ...sale,
+        amount: Number.isFinite(Number(sale.amount))
+          ? Number(sale.amount)
+          : (Number(sale.amountMinor) || 0) / 100,
+        soldAt: sale.soldAt || sale.createdAt || new Date().toISOString(),
+      }));
+    }
     if (Array.isArray(backup.telemetry)) state.telemetry = backup.telemetry;
     if (Array.isArray(backup.printers)) state.printers = backup.printers;
     if (Array.isArray(backup.routerGroups)) state.routerGroups = backup.routerGroups;
@@ -136,6 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
     userProfiles: state.userProfiles,
     sessions: state.sessions,
     vouchers: state.vouchers,
+    sales: state.sales,
     telemetry: state.telemetry,
     printers: state.printers,
     routerGroups: state.routerGroups,
@@ -154,6 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
       userProfiles: mergeRecords(localBackup.userProfiles, remoteBackup.userProfiles),
       sessions: mergeRecords(localBackup.sessions, remoteBackup.sessions),
       vouchers: mergeRecords(localBackup.vouchers, remoteBackup.vouchers),
+      sales: mergeRecords(localBackup.sales, remoteBackup.sales),
       telemetry: mergeRecords(localBackup.telemetry, remoteBackup.telemetry),
       printers: mergeRecords(localBackup.printers, remoteBackup.printers),
       hotspotProfiles: mergeRecords(localBackup.hotspotProfiles, remoteBackup.hotspotProfiles),
@@ -211,6 +224,29 @@ document.addEventListener('DOMContentLoaded', () => {
     const currency = currentCurrency();
     return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(amount) || 0);
   };
+
+  // Revenue is based on completed sales/transactions, never on vouchers merely
+  // generated for stock. Older backups have no sales collection, so only
+  // vouchers explicitly marked sold are used as a backwards-compatible fallback.
+  const salesRecords = () => {
+    if (Array.isArray(state.sales) && state.sales.length) return state.sales;
+    return (Array.isArray(state.vouchers) ? state.vouchers : [])
+      .filter(v => v.soldAt || ['sold', 'paid', 'completed'].includes(String(v.status || '').toLowerCase()))
+      .map(v => ({
+        id: `voucher-sale:${v.id || v.code}`,
+        voucherId: v.id || v.code,
+        routerId: v.routerId || '',
+        amount: Number(v.price) || (Number(v.priceMinor) || 0) / 100,
+        currency: v.currency || currentCurrency(),
+        soldAt: v.soldAt || v.createdAt,
+        paymentMethod: v.paymentMethod || 'Voucher sale',
+      }));
+  };
+
+  const saleAmount = sale => Number.isFinite(Number(sale?.amount))
+    ? Number(sale.amount)
+    : (Number(sale?.amountMinor) || 0) / 100;
+  const saleDate = sale => new Date(String(sale?.soldAt || sale?.createdAt || '').replace(' ', 'T'));
 
   const emptyRow = (columns, message) =>
     `<tr><td colspan="${columns}" class="empty-state"><i class="fa-regular fa-folder-open"></i><span>${message}</span></td></tr>`;
@@ -587,14 +623,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const renderSummary = () => {
     const onlineRouters = state.routers.filter(r => r.status === 'online').length;
-    const revenue = state.vouchers.reduce((total, voucher) => total + (Number(voucher.price) || 0), 0);
+    const sales = salesRecords();
+    const revenue = sales.reduce((total, sale) => total + saleAmount(sale), 0);
     const set = (id, value) => {
       const element = document.getElementById(id);
       if (element) element.textContent = value;
     };
     set('kpi-revenue', formatMoney(revenue));
     const revenueStatus = document.getElementById('kpi-revenue-change');
-    if (revenueStatus) revenueStatus.innerHTML = `<i class="fa-solid fa-coins"></i> ${state.vouchers.length ? `${state.vouchers.length} voucher${state.vouchers.length === 1 ? '' : 's'} issued` : 'No vouchers issued'}`;
+    if (revenueStatus) revenueStatus.innerHTML = `<i class="fa-solid fa-coins"></i> ${sales.length ? `${sales.length} completed transaction${sales.length === 1 ? '' : 's'}` : 'No completed sales'}`;
     set('kpi-routers', `${onlineRouters} / ${state.routers.length}`);
     set('kpi-users', String(state.hotspotUsers.length));
     const pendingSync = state.cloudQueue.filter(q => q.status === 'pending').length;
@@ -1565,9 +1602,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const reportRows = () => {
     const period = reportPeriod();
-    return state.vouchers.filter(v => {
-      const created = new Date(String(v.createdAt || '').replace(' ', 'T'));
-      return Number.isNaN(created.getTime()) || created >= period.from;
+    return salesRecords().filter(sale => {
+      const soldAt = saleDate(sale);
+      return Number.isNaN(soldAt.getTime()) || soldAt >= period.from;
     });
   };
 
@@ -1586,24 +1623,21 @@ document.addEventListener('DOMContentLoaded', () => {
   const renderReport = () => {
     const rows = reportRows();
     const period = reportPeriod();
-    const revenue = rows.reduce((sum, voucher) => sum + (Number(voucher.price) || 0), 0);
-    const used = rows.filter(v => v.status === 'active' || v.status === 'used').length;
-    const available = rows.filter(v => v.status === 'unused').length;
+    const revenue = rows.reduce((sum, sale) => sum + saleAmount(sale), 0);
     const summary = document.getElementById('report-summary');
     if (summary) summary.innerHTML = `
       <div class="report-metric"><span class="metric-label">Revenue</span><strong>${formatMoney(revenue)}</strong><small>${period.label}</small></div>
-      <div class="report-metric"><span class="metric-label">Vouchers issued</span><strong>${rows.length}</strong><small>Generated in period</small></div>
-      <div class="report-metric"><span class="metric-label">Redeemed</span><strong>${used}</strong><small>Active or used passes</small></div>
-      <div class="report-metric"><span class="metric-label">Available</span><strong>${available}</strong><small>Ready for customers</small></div>`;
+      <div class="report-metric"><span class="metric-label">Transactions</span><strong>${rows.length}</strong><small>Completed sales in period</small></div>
+      <div class="report-metric"><span class="metric-label">Average sale</span><strong>${formatMoney(rows.length ? revenue / rows.length : 0)}</strong><small>Per transaction</small></div>
+      <div class="report-metric"><span class="metric-label">Unrecorded stock</span><strong>${state.vouchers.filter(v => !v.soldAt && !['sold', 'paid', 'completed'].includes(String(v.status || '').toLowerCase())).length}</strong><small>Excluded from revenue</small></div>`;
     const label = document.getElementById('report-period-label');
     if (label) label.textContent = `${period.label} · ${rows.length} voucher${rows.length === 1 ? '' : 's'}`;
     const count = document.getElementById('report-row-count');
     if (count) count.textContent = `${rows.length} record${rows.length === 1 ? '' : 's'}`;
     const tbody = document.getElementById('report-table-body');
     if (tbody) tbody.innerHTML = rows.length ? rows.map(v => `
-      <tr><td><code>${v.code || '—'}</code></td><td>${v.profile || '—'}</td><td>${v.createdAt || '—'}</td>
-      <td><span class="badge badge-${v.status === 'active' ? 'success' : v.status === 'expired' ? 'danger' : 'info'}">${v.status || 'unknown'}</span></td>
-      <td>${formatMoney(v.price)}</td></tr>`).join('') : emptyRow(5, 'No voucher sales in this period. Create a voucher or sync your cloud workspace.');
+      <tr><td><code>${v.voucherId || v.id || '—'}</code></td><td>${v.paymentMethod || '—'}</td><td>${v.soldAt || '—'}</td>
+      <td><span class="badge badge-success">completed</span></td><td>${formatMoney(saleAmount(v))}</td></tr>`).join('') : emptyRow(5, 'No completed sales in this period. Generated vouchers are excluded until sold.');
     return { rows, period, revenue };
   };
 
@@ -1611,7 +1645,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-export-excel')?.addEventListener('click', () => {
     if (!guardWebPermission('financialReports')) return;
     const { rows, period } = renderReport();
-    const csv = toCsv([['Voucher code', 'Profile', 'Created at', 'Status', `Amount (${reportCurrency?.value || 'NGN'})`], ...rows.map(v => [v.code, v.profile, v.createdAt, v.status, (Number(v.price) || 0).toFixed(2)])]);
+    const csv = toCsv([['Voucher/transaction', 'Payment method', 'Sold at', 'Status', `Amount (${reportCurrency?.value || 'NGN'})`], ...rows.map(v => [v.voucherId || v.id, v.paymentMethod || '', v.soldAt || '', 'completed', saleAmount(v).toFixed(2)])]);
     downloadFile(`wirespot-report-${period.label.toLowerCase().replaceAll(' ', '-')}.csv`, csv, 'text/csv;charset=utf-8');
     showToast('CSV report downloaded. It opens directly in Excel.', 'success');
   });
@@ -1625,8 +1659,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const popup = window.open('', '_blank', 'width=960,height=720');
     if (!popup) { showToast('Allow pop-ups to print this report.', 'error'); return; }
     const period = reportPeriod();
-    const body = rows.map(v => `<tr><td>${v.code || '—'}</td><td>${v.profile || '—'}</td><td>${v.createdAt || '—'}</td><td>${v.status || '—'}</td><td>${formatMoney(v.price)}</td></tr>`).join('');
-    popup.document.write(`<!doctype html><html><head><title>${title}</title><style>body{font:14px Arial;color:#172033;padding:36px}header{display:flex;align-items:center;gap:14px;border-bottom:2px solid #0b8fff;padding-bottom:16px}header img{width:48px;height:48px;border-radius:12px}h1{margin:0;font-size:24px}small{color:#64748b}table{width:100%;border-collapse:collapse;margin-top:28px}th,td{padding:10px;border-bottom:1px solid #dbe3ef;text-align:left}th{background:#eef6ff}.total{margin-top:24px;text-align:right;font-size:18px;font-weight:bold}@media print{button{display:none}}</style></head><body><header><img src="${location.origin}/wirespot_mark.jpg"><div><h1>${title}</h1><small>${period.label} · Generated ${new Date().toLocaleString()}</small></div></header><table><thead><tr><th>Voucher</th><th>Profile</th><th>Created</th><th>Status</th><th>Amount</th></tr></thead><tbody>${body || '<tr><td colspan="5">No records in this period.</td></tr>'}</tbody></table><div class="total">Total revenue: ${formatMoney(rows.reduce((sum, v) => sum + (Number(v.price) || 0), 0))}</div><script>window.onload=()=>{window.print();}</script></body></html>`);
+    const body = rows.map(v => `<tr><td>${v.voucherId || v.id || '—'}</td><td>${v.paymentMethod || '—'}</td><td>${v.soldAt || '—'}</td><td>completed</td><td>${formatMoney(saleAmount(v))}</td></tr>`).join('');
+    popup.document.write(`<!doctype html><html><head><title>${title}</title><style>body{font:14px Arial;color:#172033;padding:36px}header{display:flex;align-items:center;gap:14px;border-bottom:2px solid #0b8fff;padding-bottom:16px}header img{width:48px;height:48px;border-radius:12px}h1{margin:0;font-size:24px}small{color:#64748b}table{width:100%;border-collapse:collapse;margin-top:28px}th,td{padding:10px;border-bottom:1px solid #dbe3ef;text-align:left}th{background:#eef6ff}.total{margin-top:24px;text-align:right;font-size:18px;font-weight:bold}@media print{button{display:none}}</style></head><body><header><img src="${location.origin}/wirespot_mark.jpg"><div><h1>${title}</h1><small>${period.label} · Generated ${new Date().toLocaleString()}</small></div></header><table><thead><tr><th>Transaction</th><th>Payment method</th><th>Sold at</th><th>Status</th><th>Amount</th></tr></thead><tbody>${body || '<tr><td colspan="5">No records in this period.</td></tr>'}</tbody></table><div class="total">Total revenue: ${formatMoney(rows.reduce((sum, sale) => sum + saleAmount(sale), 0))}</div><script>window.onload=()=>{window.print();}</script></body></html>`);
     popup.document.close();
   };
   document.getElementById('btn-export-pdf')?.addEventListener('click', () => {
@@ -1667,10 +1701,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const date = new Date(Date.now() - (6 - index) * 86400000);
         return { date, label: date.toLocaleDateString(undefined, { weekday: 'short' }), total: 0 };
       });
-      report.rows.forEach(voucher => {
-        const created = new Date(String(voucher.createdAt || '').replace(' ', 'T'));
-        const day = days.find(item => created.toDateString() === item.date.toDateString());
-        if (day) day.total += Number(voucher.price) || 0;
+      report.rows.forEach(sale => {
+        const soldAt = saleDate(sale);
+        const day = days.find(item => soldAt.toDateString() === item.date.toDateString());
+        if (day) day.total += saleAmount(sale);
       });
       new Chart(salesCtx, {
         type: 'line',
