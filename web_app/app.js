@@ -1057,6 +1057,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (signOutButton) signOutButton.style.display = localStorage.getItem('wirespot_web_session') ? 'block' : 'none';
     authModal?.classList.add('active');
   };
+  // The header Account action must reopen the real auth flow, rather than
+  // only toggling the modal shell (which used to show a stale credentials
+  // panel after the first sign-in).
+  document.getElementById('btn-open-auth')?.addEventListener('click', () => {
+    openAuth(false);
+  });
 
   // Do not trust an orphaned browser session. Older builds stored the account
   // profile separately from the API token, which left the dashboard looking
@@ -1075,7 +1081,15 @@ document.addEventListener('DOMContentLoaded', () => {
   applyWebPermissions();
 
   const showAuthForm = (activeTab, activeForm) => {
-    [tabAuthLogin, tabAuthToken, tabAuthReg].forEach(tab => tab?.classList.toggle('active', tab === activeTab));
+    // showGeneratedCredentials hides the auth controls after sign-in. Restore
+    // them whenever the dialog is opened again so sign-out, account switching,
+    // and recovery never leave the user without a login form.
+    [tabAuthLogin, tabAuthToken, tabAuthReg].forEach(tab => {
+      if (!tab) return;
+      tab.style.display = '';
+      tab.classList.toggle('active', tab === activeTab);
+    });
+    if (generatedCredentials) generatedCredentials.style.display = 'none';
     [formLogin, formToken, formReg, formRecovery].forEach(form => { if (form) form.style.display = form === activeForm ? 'block' : 'none'; });
   };
   if (tabAuthLogin && tabAuthReg) {
