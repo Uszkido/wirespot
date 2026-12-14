@@ -157,6 +157,7 @@ Future<void> configureDependencies() async {
         routerRepository: sl<RouterRepository>(),
         hotspotService: sl<HotspotService>(),
         routerConnectionService: sl<RouterConnectionService>(),
+        entitlementService: sl<EntitlementService>(),
       ),
     )
     ..registerLazySingleton<RouterCredentialStore>(

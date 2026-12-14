@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:wirespot/core/api/routeros_models.dart';
+import 'package:wirespot/core/branding/app_branding.dart';
+import 'package:wirespot/core/licensing/entitlement_service.dart';
 import 'package:wirespot/features/hotspot/domain/services/hotspot_service.dart';
 import 'package:wirespot/features/routers/domain/services/router_connection_service.dart';
 import 'package:wirespot/features/routers/domain/repositories/router_repository.dart';
@@ -11,20 +14,24 @@ class CloudTelemetryService {
     required RouterRepository routerRepository,
     required HotspotService hotspotService,
     RouterConnectionService? routerConnectionService,
+    EntitlementService? entitlementService,
   }) : _apiClient = apiClient,
        _routerRepository = routerRepository,
        _hotspotService = hotspotService,
-       _routerConnectionService = routerConnectionService;
+       _routerConnectionService = routerConnectionService,
+       _entitlementService = entitlementService;
 
   final CloudApiClient _apiClient;
   final RouterRepository _routerRepository;
   final HotspotService _hotspotService;
   final RouterConnectionService? _routerConnectionService;
+  final EntitlementService? _entitlementService;
   final _lastTraffic = <String, _TrafficSample>{};
 
   Future<int> collectAndPostTelemetry() async {
     var postedCount = 0;
     try {
+      await _postPresence();
       final routers = await _routerRepository.getRouters();
       if (_routerConnectionService == null) return 0;
       for (final router in routers) {
@@ -57,6 +64,21 @@ class CloudTelemetryService {
       // Ignore network errors when offline
     }
     return postedCount;
+  }
+
+  Future<void> _postPresence() async {
+    final entitlementService = _entitlementService;
+    if (entitlementService == null) return;
+    try {
+      final entitlement = await entitlementService.load();
+      await _apiClient.postAppPresence(
+        clientId: entitlement.deviceId,
+        platform: defaultTargetPlatform.name,
+        appVersion: AppBranding.version,
+      );
+    } on Object {
+      // Presence must never prevent router telemetry or local sync.
+    }
   }
 
   _TrafficRate _trafficRate(

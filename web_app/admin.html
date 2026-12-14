@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WireSpot Platform Admin</title>
+  <link rel="stylesheet" href="styles.css"><link rel="icon" type="image/jpeg" href="wirespot_mark.jpg">
+</head>
+<body class="admin-page">
+  <main class="admin-shell">
+    <header class="admin-header"><div class="brand"><div class="brand-icon"><img src="wirespot_mark.jpg" alt="WireSpot logo"></div><div class="brand-text"><h2>WireSpot</h2><span>Platform administration</span></div></div><span class="badge badge-warning">Restricted</span></header>
+    <section class="glass admin-auth" id="admin-auth"><h1>Platform usage</h1><p>Sign in with the platform-admin token to view aggregate WireSpot installations across customer organizations.</p><label for="admin-api">API base URL</label><input class="form-control" id="admin-api" value="https://wirespot-api.onrender.com"><label for="admin-token">Platform-admin token</label><input class="form-control" id="admin-token" type="password" autocomplete="off" placeholder="Paste the token configured on the API"><button class="btn btn-primary" id="admin-connect">Open usage dashboard</button><p class="form-hint">This token is never sent anywhere except the API URL above and is kept only in this browser session.</p><div id="admin-error" class="admin-error" role="alert"></div></section>
+    <section class="admin-dashboard" id="admin-dashboard" hidden>
+      <div class="admin-header"><div><span class="eyebrow">INTERNAL OPERATIONS</span><h1>WireSpot app usage</h1><p class="section-subtitle">Installation presence across organizations. Active means a client checked in within the last five minutes.</p></div><button class="btn btn-secondary" id="admin-refresh">Refresh</button></div>
+      <div class="kpi-grid"><div class="kpi-card glass"><div class="kpi-info"><h3>Active now</h3><div class="value" id="admin-active">0</div></div></div><div class="kpi-card glass"><div class="kpi-info"><h3>Known installations</h3><div class="value" id="admin-total">0</div></div></div><div class="kpi-card glass"><div class="kpi-info"><h3>Organizations</h3><div class="value" id="admin-orgs">0</div></div></div></div>
+      <div class="glass" style="padding:22px"><div class="table-container"><table><thead><tr><th>Organization</th><th>Installation</th><th>Platform</th><th>Version</th><th>Region</th><th>Last seen</th><th>Status</th></tr></thead><tbody id="admin-clients"></tbody></table></div></div>
+    </section>
+  </main><script src="admin.js"></script>
+</body></html>

@@ -22,6 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
     vouchers: [],
     sales: [],
     telemetry: [],
+    appClients: [],
     printers: [],
     routerGroups: [],
     wireGuardConfigs: [],
@@ -293,6 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const titleMap = {
         'tab-dashboard': 'Dashboard',
+        'tab-clients': 'WireSpot App Clients',
         'tab-routers': 'Router Fleet Inventory',
         'tab-users-advanced': 'Hotspot Users & Profiles',
         'tab-sessions': 'Live Hotspot Sessions',
@@ -342,6 +344,30 @@ document.addEventListener('DOMContentLoaded', () => {
         <td><span class="badge badge-${ev.status === 'success' ? 'success' : 'info'}">${ev.status}</span></td>
       </tr>
     `).join('') : emptyRow(4, 'No events yet. Connect a router to begin monitoring.');
+  };
+
+  const renderClients = () => {
+    const clients = Array.isArray(state.appClients) ? state.appClients : [];
+    const active = clients.filter(client => client.active === true).length;
+    const activeKpi = document.getElementById('kpi-active-clients');
+    const totalKpi = document.getElementById('kpi-total-clients');
+    if (activeKpi) activeKpi.textContent = String(active);
+    if (totalKpi) totalKpi.textContent = String(clients.length);
+    const tbody = document.getElementById('clients-table-body');
+    if (!tbody) return;
+    const dateLabel = value => {
+      const date = new Date(value || '');
+      return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    };
+    tbody.innerHTML = clients.length ? clients.map(client => `
+      <tr>
+        <td><strong>${client.deviceLabel || 'WireSpot installation'}</strong><br><code>${String(client.clientId || '').slice(0, 12)}…</code></td>
+        <td>${client.platform || 'unknown'}</td>
+        <td>${client.appVersion || 'unknown'}</td>
+        <td>${client.region || 'Not provided'}</td>
+        <td>${dateLabel(client.lastSeenAt)}</td>
+        <td><span class="badge badge-${client.active ? 'success' : 'info'}"><i class="fa-solid fa-circle"></i> ${client.active ? 'Active' : 'Inactive'}</span></td>
+      </tr>`).join('') : emptyRow(6, 'No WireSpot app has checked in yet. Sign in and run Cloud Sync on a mobile or desktop client.');
   };
 
   let routerSearch = '';
@@ -1292,13 +1318,15 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (result?.backup) applyCloudBackup(result.backup);
       const telemetry = await cloudRequest('api/v1/telemetry?limit=120').catch(() => null);
+      const clients = await cloudRequest('api/v1/clients').catch(() => null);
       if (Array.isArray(telemetry?.telemetry)) {
         state.telemetry = telemetry.telemetry;
       }
+      if (Array.isArray(clients?.clients)) state.appClients = clients.clients;
       reconcileRoutersFromTelemetry();
-      if (!result?.backup && !telemetry?.telemetry?.length) return false;
+      if (!result?.backup && !telemetry?.telemetry?.length && !clients?.clients?.length) return false;
       saveState();
-      renderRouters(); renderHotspotUsers(); renderUserProfiles(); renderSessions(); renderVouchers(); renderSummary();
+      renderRouters(); renderHotspotUsers(); renderUserProfiles(); renderSessions(); renderVouchers(); renderClients(); renderSummary();
       applyWebPermissions();
       updateSyncIndicator(true);
       return true;
@@ -1400,7 +1428,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         saveState();
         renderCloudQueue();
-        renderSummary();
+  renderClients();
+  renderSummary();
         showToast(error.message, 'error');
       } finally {
         btnTriggerSync.disabled = false;
@@ -1476,6 +1505,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!guardWebPermission('disconnectSessions')) return;
     renderSessions();
     showToast('Live session list refreshed.', 'info');
+  });
+
+  document.getElementById('btn-refresh-clients')?.addEventListener('click', async () => {
+    try {
+      const result = await cloudRequest('api/v1/clients');
+      state.appClients = Array.isArray(result?.clients) ? result.clients : [];
+      renderClients();
+      showToast('App client presence refreshed.', 'success');
+    } catch (error) {
+      showToast(`Could not refresh app clients: ${error.message}`, 'error');
+    }
   });
 
   document.getElementById('btn-add-hotspot-user')?.addEventListener('click', async () => {
@@ -1584,14 +1624,16 @@ document.addEventListener('DOMContentLoaded', () => {
       if (config?.url && config.token) {
         btnRefresh.disabled = true;
         try {
-          const [routers, backup, telemetry] = await Promise.all([
+          const [routers, backup, telemetry, clients] = await Promise.all([
             cloudRequest('api/v1/routers'),
             cloudRequest('api/v1/backup/latest').catch(() => null),
-            cloudRequest('api/v1/telemetry?limit=120').catch(() => null)
+            cloudRequest('api/v1/telemetry?limit=120').catch(() => null),
+            cloudRequest('api/v1/clients').catch(() => null)
           ]);
           if (Array.isArray(routers?.routers)) state.routers = routers.routers;
           if (backup?.backup && typeof backup.backup === 'object') applyCloudBackup(backup.backup);
           if (Array.isArray(telemetry?.telemetry)) state.telemetry = telemetry.telemetry;
+          if (Array.isArray(clients?.clients)) state.appClients = clients.clients;
           reconcileRoutersFromTelemetry();
           saveState();
           refreshMessage = 'Dashboard refreshed from WireSpot Cloud.';
@@ -1606,6 +1648,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderSessions();
       renderVouchers();
       renderHotspotUsers();
+      renderClients();
       renderSummary();
       applyWebPermissions();
       showToast(refreshMessage, refreshMessage.includes('failed') ? 'error' : 'info');

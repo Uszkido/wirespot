@@ -34,6 +34,9 @@
         <a class="nav-item active" data-tab="tab-dashboard">
           <i class="fa-solid fa-chart-line"></i> Dashboard
         </a>
+        <a class="nav-item" data-tab="tab-clients">
+          <i class="fa-solid fa-mobile-screen-button"></i> App Clients
+        </a>
         <a class="nav-item" data-tab="tab-routers">
           <i class="fa-solid fa-network-wired"></i> Router Fleet
         </a>
@@ -193,6 +196,31 @@
                 </tr>
               </thead>
               <tbody id="events-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ TAB: APP CLIENTS ═══ -->
+      <section id="tab-clients" class="tab-content">
+        <div class="card-header" style="margin-bottom: 20px;">
+          <div>
+            <span class="eyebrow">INSTALLATION PRESENCE</span>
+            <h2>WireSpot App Clients</h2>
+            <p class="section-subtitle">See which signed-in WireSpot installations are checking in to this workspace.</p>
+          </div>
+          <button class="btn btn-secondary" id="btn-refresh-clients"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+        </div>
+        <div class="kpi-grid clients-summary-grid">
+          <div class="kpi-card glass"><div class="kpi-info"><h3>Active now</h3><div class="value" id="kpi-active-clients">0</div><div class="kpi-change up"><i class="fa-solid fa-circle-check"></i> Seen in the last 5 minutes</div></div><div class="kpi-icon green"><i class="fa-solid fa-signal"></i></div></div>
+          <div class="kpi-card glass"><div class="kpi-info"><h3>Known installations</h3><div class="value" id="kpi-total-clients">0</div><div class="kpi-change"><i class="fa-solid fa-mobile-screen-button"></i> This workspace</div></div><div class="kpi-icon blue"><i class="fa-solid fa-layer-group"></i></div></div>
+        </div>
+        <div class="glass" style="padding: 22px;">
+          <div class="privacy-note"><i class="fa-solid fa-shield-halved"></i><span>Presence uses a device-bound client ID, app version, platform, and server timestamp. WireSpot does not collect GPS location here; region is shown only when the client explicitly provides it.</span></div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>Installation</th><th>Platform</th><th>Version</th><th>Where</th><th>Last seen</th><th>Status</th></tr></thead>
+              <tbody id="clients-table-body"></tbody>
             </table>
           </div>
         </div>

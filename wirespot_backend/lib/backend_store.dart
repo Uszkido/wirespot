@@ -20,6 +20,7 @@ class BackendStore {
   static final _pairingCodes = <String, Map<String, dynamic>>{};
   static final _accounts = <String, Map<String, dynamic>>{};
   static final _sessions = <String, Map<String, dynamic>>{};
+  static final _appClients = <String, List<Map<String, dynamic>>>{};
   static final _path =
       Platform.environment['WIRESPOT_STORE_PATH'] ?? '.wirespot/store.json';
   static bool _loaded = false;
@@ -40,6 +41,7 @@ class BackendStore {
     _pairingCodes.clear();
     _accounts.clear();
     _sessions.clear();
+    _appClients.clear();
     _loaded = false;
     final file = File(_path);
     if (file.existsSync()) file.deleteSync();
@@ -62,6 +64,7 @@ class BackendStore {
       _readMaps(root['entitlements'], _entitlements);
       _readMaps(root['accounts'], _accounts);
       _readMaps(root['sessions'], _sessions);
+      _readLists(root['appClients'], _appClients);
       _readMaps(root['pairingCodes'], _pairingCodes);
       _readLists(root['telemetryFrames'], _telemetryFrames);
       if (root['backupTimes'] is Map) {
@@ -289,6 +292,68 @@ class BackendStore {
         .toList(growable: false);
   }
 
+  /// Records a privacy-safe heartbeat from a WireSpot installation. The
+  /// server owns lastSeenAt; clients never get to claim that they are online.
+  static Map<String, dynamic> upsertAppClient(
+    String orgId,
+    Map<String, dynamic> incoming,
+  ) {
+    _ensureLoaded();
+    final clientId = incoming['clientId']?.toString().trim();
+    if (clientId == null || clientId.isEmpty) {
+      throw ArgumentError('clientId is required');
+    }
+    final clients =
+        _appClients.putIfAbsent(orgId, () => <Map<String, dynamic>>[]);
+    final record = <String, dynamic>{
+      'clientId': clientId,
+      'platform':
+          incoming['platform']?.toString().trim().toLowerCase() ?? 'unknown',
+      'appVersion': incoming['appVersion']?.toString().trim() ?? 'unknown',
+      if ((incoming['deviceLabel']?.toString().trim() ?? '').isNotEmpty)
+        'deviceLabel': incoming['deviceLabel'].toString().trim(),
+      if ((incoming['region']?.toString().trim() ?? '').isNotEmpty)
+        'region': incoming['region'].toString().trim(),
+      'lastSeenAt': DateTime.now().toUtc().toIso8601String(),
+    };
+    final index = clients.indexWhere((item) => item['clientId'] == clientId);
+    if (index >= 0) {
+      clients[index] = record;
+    } else {
+      clients.add(record);
+    }
+    persist();
+    return Map<String, dynamic>.from(record);
+  }
+
+  static List<Map<String, dynamic>> appClientsFor(
+    String orgId, {
+    Duration activeWindow = const Duration(minutes: 5),
+  }) {
+    _ensureLoaded();
+    final cutoff = DateTime.now().toUtc().subtract(activeWindow);
+    return (_appClients[orgId] ?? const <Map<String, dynamic>>[]).map((item) {
+      final record = Map<String, dynamic>.from(item);
+      final seen = DateTime.tryParse(record['lastSeenAt']?.toString() ?? '');
+      record['active'] = seen != null && seen.isAfter(cutoff);
+      return record;
+    }).toList(growable: false)
+      ..sort((a, b) => (b['lastSeenAt'] ?? '')
+          .toString()
+          .compareTo((a['lastSeenAt'] ?? '').toString()));
+  }
+
+  static List<Map<String, dynamic>> allAppClients() {
+    _ensureLoaded();
+    final result = <Map<String, dynamic>>[];
+    for (final entry in _appClients.entries) {
+      for (final client in appClientsFor(entry.key)) {
+        result.add({...client, 'organizationId': entry.key});
+      }
+    }
+    return result;
+  }
+
   static Map<String, dynamic>? entitlementFor(String orgId) {
     _ensureLoaded();
     return _entitlements[orgId];
@@ -359,6 +424,7 @@ class BackendStore {
         'sessions': _sessions,
         'pairingCodes': _pairingCodes,
         'commands': _commands,
+        'appClients': _appClients,
       }));
       if (file.existsSync()) file.deleteSync();
       temp.renameSync(_path);

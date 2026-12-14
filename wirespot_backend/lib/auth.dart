@@ -158,6 +158,19 @@ bool hasRole(RequestContext context, Set<String> allowed) {
   return allowed.contains(principal(context)?.role);
 }
 
+/// Platform administration is intentionally separate from a customer
+/// workspace role. Configure WIRESPOT_PLATFORM_ADMIN_TOKENS as a comma-
+/// separated list of long random tokens before exposing the admin dashboard.
+bool isPlatformAdmin(RequestContext context) {
+  final header = context.request.headers['authorization'];
+  if (header == null || !header.startsWith('Bearer ')) return false;
+  final token = header.substring('Bearer '.length).trim();
+  if (token.isEmpty) return false;
+  final configured =
+      Platform.environment['WIRESPOT_PLATFORM_ADMIN_TOKENS'] ?? '';
+  return configured.split(',').map((value) => value.trim()).contains(token);
+}
+
 Response forbidden(String message) => Response.json(
       statusCode: 403,
       body: {'error': message},
