@@ -11,6 +11,7 @@ import '../../../core/di/providers.dart';
 import '../../../core/localization/app_text.dart';
 import '../../../core/platform/external_action_service.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/update/app_update_service.dart';
 import '../../../core/utils/byte_format.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/brand_logo.dart';
@@ -38,6 +39,28 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) ref.invalidate(dashboardSnapshotProvider);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkForAvailableUpdate();
+    });
+  }
+
+  Future<void> _checkForAvailableUpdate() async {
+    try {
+      final update = await const AppUpdateService().check();
+      if (!mounted || update == null) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('WireSpot ${update.version} is available.'),
+          duration: const Duration(seconds: 8),
+          action: SnackBarAction(
+            label: 'VIEW',
+            onPressed: () => context.push(AppRoutes.about),
+          ),
+        ),
+      );
+    } on Object {
+      // Update checks are best-effort and must never block the dashboard.
+    }
   }
 
   @override
