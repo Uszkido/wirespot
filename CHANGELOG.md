@@ -4,6 +4,19 @@ All notable WireSpot changes should be documented here.
 
 The format follows practical release notes for operators and maintainers.
 
+## 1.1.3+38 - 2026-12-14
+
+Bridge WAN and portal setup release.
+
+### Added
+
+- Guided bridge WAN and portal setup workflow for network operators.
+- Additional setup and command handling improvements across the web workspace and backend.
+
+### Changed
+
+- Increased the Android version code so this release can update v1.1.2 installations.
+
 ## 1.1.2+37 - 2026-12-14
 
 Update delivery and platform operations release.
