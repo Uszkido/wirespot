@@ -32,9 +32,10 @@
     const base = $('admin-api').value.trim().replace(/\/$/, '');
     const email = $('admin-email').value.trim();
     const password = $('admin-password').value;
-    if (!email || !password) return error('Enter the administrator email and password.');
+    const token = $('admin-token').value.trim();
+    if ((!email || !password) && !token) return error('Enter the administrator email/password or platform token.');
     try {
-      const response = await fetch(`${base}/api/v1/admin/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
+      const response = await fetch(`${base}/api/v1/admin/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(token ? { token } : { email, password }) });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload.accessToken) throw new Error(payload.error || 'Administrator sign-in failed.');
       sessionStorage.setItem('wirespot_platform_admin_session', payload.accessToken);

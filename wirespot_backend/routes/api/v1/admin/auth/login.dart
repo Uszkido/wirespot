@@ -12,6 +12,20 @@ Future<Response> onRequest(RequestContext context) async {
     final payload = await context.request.body().then(jsonDecode);
     final email = payload is Map ? payload['email']?.toString().trim() : null;
     final password = payload is Map ? payload['password']?.toString() : null;
+    final tokenCredential =
+        payload is Map ? payload['token']?.toString().trim() : null;
+    final configuredTokens =
+        (Platform.environment['WIRESPOT_PLATFORM_ADMIN_TOKENS'] ?? '')
+            .split(',')
+            .map((value) => value.trim())
+            .where((value) => value.isNotEmpty);
+    if (tokenCredential != null && configuredTokens.contains(tokenCredential)) {
+      return Response.json(body: {
+        'status': 'success',
+        'accessToken': BackendStore.createPlatformAdminSession(),
+        'expiresInSeconds': const Duration(hours: 8).inSeconds,
+      });
+    }
     final expectedEmail =
         Platform.environment['WIRESPOT_PLATFORM_ADMIN_EMAIL'] ?? '';
     final expectedPassword =
