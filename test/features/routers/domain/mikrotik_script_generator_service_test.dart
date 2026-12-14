@@ -105,4 +105,32 @@ void main() {
       expect(oneLiner, isNot(contains('\n')));
     });
   });
+
+  test('generates an ordered first-boot plan for a new hotspot router', () {
+    final plan = service.generateProvisioningPlan(
+      username: 'wirespot',
+      password: 'securePass123',
+      lanInterface: 'bridge',
+      hotspotAddress: '10.10.0.1/24',
+      poolRange: '10.10.0.10-10.10.0.254',
+    );
+
+    expect(plan.steps, hasLength(5));
+    expect(plan.steps.first.title, 'Create the WireSpot API account');
+    expect(plan.script, contains('address=10.10.0.0/24'));
+    expect(plan.script, contains('gateway=10.10.0.1'));
+    expect(plan.script, contains('name="wirespot-hotspot"'));
+    expect(plan.script, contains('# STEP 5: Verify before connecting WireSpot'));
+  });
+
+  test('rejects an invalid hotspot CIDR', () {
+    expect(
+      () => service.generateProvisioningPlan(
+        username: 'wirespot',
+        password: 'securePass123',
+        hotspotAddress: 'not-an-ip/24',
+      ),
+      throwsArgumentError,
+    );
+  });
 }

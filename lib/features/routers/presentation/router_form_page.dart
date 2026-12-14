@@ -148,6 +148,7 @@ class _RouterFormPageState extends ConsumerState<RouterFormPage> {
             onDiscover: _discoverRouter,
             onSave: () => _save(existingRouter),
             onTestConnection: _testConnection,
+            onShowMikroTikWizard: _showMikroTikWizard,
             onCancel: _returnToRouters,
           );
         },
@@ -453,6 +454,28 @@ class _RouterFormPageState extends ConsumerState<RouterFormPage> {
       setState(() => _groupId = group.id);
     }
   }
+
+  Future<void> _showMikroTikWizard() async {
+    final username = _usernameController.text.trim().isEmpty
+        ? 'wirespot'
+        : _usernameController.text.trim();
+    final password = _passwordController.text;
+    if (password.isEmpty) {
+      _showMessage(
+        'Enter the API password first so the setup plan can be generated.',
+      );
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (context) => _MikroTikProvisioningDialog(
+        username: username,
+        password: password,
+        apiPort: int.tryParse(_portController.text) ?? 8728,
+        useSsl: _useSsl,
+      ),
+    );
+  }
 }
 
 class _RemoteAccessModeHint extends StatelessWidget {
@@ -608,6 +631,7 @@ class _RouterFormBody extends StatelessWidget {
     required this.onDiscover,
     required this.onSave,
     required this.onTestConnection,
+    required this.onShowMikroTikWizard,
     required this.onCancel,
   });
 
@@ -636,6 +660,7 @@ class _RouterFormBody extends StatelessWidget {
   final Future<void> Function() onDiscover;
   final VoidCallback onSave;
   final VoidCallback onTestConnection;
+  final Future<void> Function() onShowMikroTikWizard;
   final VoidCallback onCancel;
 
   @override
@@ -888,6 +913,7 @@ class _RouterFormBody extends StatelessWidget {
                         : passwordController.text,
                     apiPort: int.tryParse(portController.text) ?? 8728,
                     useSsl: useSsl,
+                    onShowWizard: onShowMikroTikWizard,
                   ),
                 ],
                 const SizedBox(height: 24),
@@ -952,12 +978,14 @@ class _MikroTikSetupCommandCard extends StatelessWidget {
     required this.password,
     required this.apiPort,
     required this.useSsl,
+    required this.onShowWizard,
   });
 
   final String username;
   final String password;
   final int apiPort;
   final bool useSsl;
+  final Future<void> Function() onShowWizard;
 
   static const _scriptService = MikroTikScriptGeneratorService();
 
@@ -995,6 +1023,12 @@ class _MikroTikSetupCommandCard extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: onShowWizard,
+              icon: const Icon(Icons.auto_fix_high_outlined),
+              label: const Text('Open guided first-time setup'),
             ),
             const SizedBox(height: 8),
             Text(
@@ -1056,6 +1090,157 @@ class _MikroTikSetupCommandCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _MikroTikProvisioningDialog extends StatefulWidget {
+  const _MikroTikProvisioningDialog({
+    required this.username,
+    required this.password,
+    required this.apiPort,
+    required this.useSsl,
+  });
+
+  final String username;
+  final String password;
+  final int apiPort;
+  final bool useSsl;
+
+  @override
+  State<_MikroTikProvisioningDialog> createState() =>
+      _MikroTikProvisioningDialogState();
+}
+
+class _MikroTikProvisioningDialogState
+    extends State<_MikroTikProvisioningDialog> {
+  final _interfaceController = TextEditingController(text: 'bridge');
+  final _addressController = TextEditingController(text: '10.10.0.1/24');
+  final _poolController = TextEditingController(text: '10.10.0.10-10.10.0.254');
+  final _dnsController = TextEditingController(text: 'wifi.wirespot.local');
+  MikroTikProvisioningPlan? _plan;
+  String? _error;
+
+  @override
+  void dispose() {
+    _interfaceController.dispose();
+    _addressController.dispose();
+    _poolController.dispose();
+    _dnsController.dispose();
+    super.dispose();
+  }
+
+  void _buildPlan() {
+    try {
+      final plan = const MikroTikScriptGeneratorService()
+          .generateProvisioningPlan(
+            username: widget.username,
+            password: widget.password,
+            lanInterface: _interfaceController.text,
+            hotspotAddress: _addressController.text,
+            poolRange: _poolController.text,
+            dnsName: _dnsController.text,
+            apiPort: widget.apiPort,
+            enableSsl: widget.useSsl,
+          );
+      setState(() {
+        _plan = plan;
+        _error = null;
+      });
+    } on Object catch (error) {
+      setState(() => _error = error.toString());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = _plan;
+    return AlertDialog(
+      title: const Text('MikroTik first-time setup'),
+      content: SizedBox(
+        width: 620,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Enter the network details for a new router. WireSpot will generate a reviewable, repeat-safe RouterOS plan; it will not run commands without your confirmation in WinBox or SSH.',
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _interfaceController,
+                decoration: const InputDecoration(
+                  labelText: 'LAN interface',
+                  helperText: 'Usually bridge or ether2',
+                ),
+              ),
+              TextField(
+                controller: _addressController,
+                decoration: const InputDecoration(
+                  labelText: 'Hotspot gateway CIDR',
+                  helperText: 'Example: 10.10.0.1/24',
+                ),
+              ),
+              TextField(
+                controller: _poolController,
+                decoration: const InputDecoration(
+                  labelText: 'DHCP pool range',
+                  helperText: 'Example: 10.10.0.10-10.10.0.254',
+                ),
+              ),
+              TextField(
+                controller: _dnsController,
+                decoration: const InputDecoration(
+                  labelText: 'Captive portal DNS name',
+                  helperText: 'Example: wifi.wirespot.local',
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              const SizedBox(height: 16),
+              if (plan == null)
+                FilledButton.icon(
+                  onPressed: _buildPlan,
+                  icon: const Icon(Icons.checklist_outlined),
+                  label: const Text('Generate setup steps'),
+                )
+              else ...[
+                for (var index = 0; index < plan.steps.length; index++)
+                  Card(
+                    child: ListTile(
+                      leading: CircleAvatar(child: Text('${index + 1}')),
+                      title: Text(plan.steps[index].title),
+                      subtitle: Text(plan.steps[index].description),
+                    ),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: plan.script));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Complete setup script copied.'),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.copy_all_outlined),
+                  label: const Text('Copy complete script'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
     );
   }
 }

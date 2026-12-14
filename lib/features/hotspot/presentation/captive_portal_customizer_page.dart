@@ -178,6 +178,199 @@ class _CaptivePortalCustomizerPageState
               ),
             ),
           ),
+          const VerticalDivider(width: 1),
+          Expanded(
+            flex: 4,
+            child: _CaptivePortalPreview(
+              template: _template,
+              vendor: _selectedVendor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CaptivePortalPreview extends StatelessWidget {
+  const _CaptivePortalPreview({required this.template, required this.vendor});
+
+  final CaptivePortalTemplate template;
+  final CaptivePortalVendor vendor;
+
+  Color _color(String value, Color fallback) {
+    final normalized = value.replaceFirst('#', '').trim();
+    final hex = normalized.length == 6 ? 'FF$normalized' : normalized;
+    final parsed = int.tryParse(hex, radix: 16);
+    return parsed == null ? fallback : Color(parsed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final background = _color(
+      template.backgroundColorHex,
+      theme.colorScheme.surface,
+    );
+    final card = _color(
+      template.cardColorHex,
+      theme.colorScheme.surfaceContainerHighest,
+    );
+    final primary = _color(template.primaryColorHex, theme.colorScheme.primary);
+    final text = _color(template.textColorHex, theme.colorScheme.onSurface);
+    return Container(
+      color: theme.colorScheme.surfaceContainerLowest,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.visibility_outlined),
+              const SizedBox(width: 8),
+              Text('Live portal preview', style: theme.textTheme.titleMedium),
+              const Spacer(),
+              Chip(label: Text(vendor.name.toUpperCase())),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 0.62,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: background,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: theme.colorScheme.outlineVariant),
+                  ),
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(18),
+                      child: Card(
+                        color: card,
+                        elevation: 8,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: primary.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  template.businessName,
+                                  style: TextStyle(
+                                    color: primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              Text(
+                                template.welcomeHeadline,
+                                style: TextStyle(
+                                  color: text,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                template.tagline,
+                                style: TextStyle(
+                                  color: text.withValues(alpha: 0.75),
+                                  fontSize: 12,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 18),
+                              if (template.showVoucherInput)
+                                TextField(
+                                  enabled: false,
+                                  decoration: InputDecoration(
+                                    labelText: 'Voucher code',
+                                    labelStyle: TextStyle(
+                                      color: text.withValues(alpha: 0.75),
+                                    ),
+                                    prefixIcon: Icon(
+                                      Icons.confirmation_number_outlined,
+                                      color: primary,
+                                    ),
+                                    filled: true,
+                                    fillColor: Colors.black.withValues(
+                                      alpha: 0.16,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      borderSide: BorderSide.none,
+                                    ),
+                                  ),
+                                ),
+                              if (template.showMemberInput) ...[
+                                const SizedBox(height: 10),
+                                TextField(
+                                  enabled: false,
+                                  decoration: InputDecoration(
+                                    labelText: 'Username / member login',
+                                    labelStyle: TextStyle(
+                                      color: text.withValues(alpha: 0.75),
+                                    ),
+                                    prefixIcon: Icon(
+                                      Icons.person_outline,
+                                      color: primary,
+                                    ),
+                                    filled: true,
+                                    fillColor: Colors.black.withValues(
+                                      alpha: 0.16,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      borderSide: BorderSide.none,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 14),
+                              SizedBox(
+                                width: double.infinity,
+                                child: FilledButton(
+                                  onPressed: null,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: primary,
+                                  ),
+                                  child: Text(template.loginButtonLabel),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                '${template.termsAndConditions}\n\n${template.supportContact}',
+                                style: TextStyle(
+                                  color: text.withValues(alpha: 0.65),
+                                  fontSize: 10,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

@@ -1,6 +1,94 @@
 class MikroTikScriptGeneratorService {
   const MikroTikScriptGeneratorService();
 
+  /// Builds the ordered first-boot plan shown in the setup wizard. The
+  /// commands are deliberately idempotent: rerunning the plan updates the
+  /// WireSpot account and only creates hotspot objects that are missing.
+  MikroTikProvisioningPlan generateProvisioningPlan({
+    required String username,
+    required String password,
+    String lanInterface = 'bridge',
+    String hotspotAddress = '10.10.0.1/24',
+    String poolRange = '10.10.0.10-10.10.0.254',
+    String dnsName = 'wifi.wirespot.local',
+    int apiPort = 8728,
+    bool enableSsl = true,
+    bool isRouterOsV7 = true,
+  }) {
+    _validate(username, password, apiPort);
+    final interfaceName = lanInterface.trim();
+    final address = hotspotAddress.trim();
+    final range = poolRange.trim();
+    final portalDns = dnsName.trim();
+    if (interfaceName.isEmpty || address.isEmpty || range.isEmpty) {
+      throw ArgumentError(
+        'LAN interface, hotspot address, and pool range are required.',
+      );
+    }
+    if (portalDns.isEmpty || portalDns.contains(RegExp(r'[\r\n\s]'))) {
+      throw ArgumentError.value(
+        dnsName,
+        'dnsName',
+        'must be a valid single-line hostname',
+      );
+    }
+    final gateway = _gatewayFromCidr(address);
+    final network = _networkFromCidr(address);
+    final safeUser = _quote(username);
+    final safePassword = _quote(password);
+    final safeInterface = _quote(interfaceName);
+    final safeAddress = _quote(address);
+    final safeRange = _quote(range);
+    final safeDns = _quote(portalDns);
+    final safeGateway = _quote(gateway);
+    final safeNetwork = _quote(network);
+    final apiSsl = enableSsl
+        ? '/ip service set api-ssl disabled=no port=${apiPort + 1}'
+        : '# API-SSL left disabled; use WireGuard or a trusted LAN.';
+    final rest = isRouterOsV7
+        ? '/ip service set rest disabled=no port=8080 comment="WireSpot RouterOS v7 REST API"'
+        : '# RouterOS v6 detected: REST API is not enabled.';
+    return MikroTikProvisioningPlan(
+      steps: [
+        MikroTikProvisioningStep(
+          title: 'Create the WireSpot API account',
+          description:
+              'Creates the least-privilege management group and updates the account password.',
+          command:
+              ':if ([:len [/user group find name="wirespot"]] = 0) do={ /user group add name=wirespot policy=api,read,write,test comment="WireSpot Managed Access" }\n:if ([:len [/user find name="$safeUser"]] = 0) do={ /user add name="$safeUser" group=wirespot password="$safePassword" comment="WireSpot API User" } else={ /user set [find name="$safeUser"] group=wirespot password="$safePassword" }',
+        ),
+        MikroTikProvisioningStep(
+          title: 'Enable the management API',
+          description:
+              'Enables RouterOS API and optionally API-SSL for the port entered in WireSpot.',
+          command:
+              '/ip service set api disabled=no port=$apiPort\n$apiSsl\n$rest',
+        ),
+        MikroTikProvisioningStep(
+          title: 'Prepare the hotspot network',
+          description:
+              'Adds the LAN address, DHCP pool, and DHCP server only when they are not already present.',
+          command:
+              ':if ([:len [/ip address find address="$safeAddress" interface="$safeInterface"]] = 0) do={ /ip address add address=$safeAddress interface="$safeInterface" comment="WireSpot hotspot gateway" }\n:if ([:len [/ip pool find name="wirespot-pool"]] = 0) do={ /ip pool add name="wirespot-pool" ranges=$safeRange }\n:if ([:len [/ip dhcp-server network find address="$safeNetwork"]] = 0) do={ /ip dhcp-server network add address=$safeNetwork gateway=$safeGateway dns-server=$safeGateway comment="WireSpot hotspot network" }\n:if ([:len [/ip dhcp-server find name="wirespot-dhcp"]] = 0) do={ /ip dhcp-server add name="wirespot-dhcp" interface="$safeInterface" address-pool="wirespot-pool" disabled=no comment="WireSpot DHCP" }',
+        ),
+        MikroTikProvisioningStep(
+          title: 'Create the captive portal service',
+          description:
+              'Creates a RouterOS hotspot profile and service using the selected LAN interface.',
+          command:
+              ':if ([:len [/ip hotspot profile find name="wirespot-profile"]] = 0) do={ /ip hotspot profile add name="wirespot-profile" hotspot-address=$safeGateway dns-name=$safeDns html-directory=hotspot }\n:if ([:len [/ip hotspot find name="wirespot-hotspot"]] = 0) do={ /ip hotspot add name="wirespot-hotspot" interface="$safeInterface" address-pool="wirespot-pool" profile="wirespot-profile" disabled=no }\n:if ([:len [/ip hotspot user profile find name="wirespot-default"]] = 0) do={ /ip hotspot user profile add name="wirespot-default" shared-users=1 }',
+        ),
+        const MikroTikProvisioningStep(
+          title: 'Verify before connecting WireSpot',
+          description:
+              'Confirm the API service is reachable from the phone or the selected VPN path, then test the router connection.',
+          command:
+              '/ip service print where name~"api"\n/ip hotspot print\n/ip dhcp-server print',
+        ),
+      ],
+    );
+  }
+
   /// Generates clean MikroTik RouterOS terminal commands to auto-configure WireSpot API access.
   String generateSetupScript({
     required String username,
@@ -87,4 +175,67 @@ class MikroTikScriptGeneratorService {
       .replaceAll('\\', '\\\\')
       .replaceAll('"', '\\"')
       .replaceAll(r'$', r'\$');
+
+  static String _gatewayFromCidr(String cidr) {
+    final host = cidr.split('/').first.trim();
+    final parts = host.split('.');
+    if (parts.length != 4 || parts.any((part) => int.tryParse(part) == null)) {
+      throw ArgumentError.value(
+        cidr,
+        'hotspotAddress',
+        'must be an IPv4 CIDR such as 10.10.0.1/24',
+      );
+    }
+    return host;
+  }
+
+  static String _networkFromCidr(String cidr) {
+    final gateway = _gatewayFromCidr(cidr).split('.').map(int.parse).toList();
+    final cidrParts = cidr.split('/');
+    final prefix = cidrParts.length == 2 ? int.tryParse(cidrParts[1]) : null;
+    if (prefix == null || prefix < 1 || prefix > 30) {
+      throw ArgumentError.value(
+        cidr,
+        'hotspotAddress',
+        'must use an IPv4 prefix from /1 to /30',
+      );
+    }
+    final mask = prefix == 32
+        ? 0xffffffff
+        : (0xffffffff << (32 - prefix)) & 0xffffffff;
+    final value =
+        (gateway[0] << 24) |
+        (gateway[1] << 16) |
+        (gateway[2] << 8) |
+        gateway[3];
+    final network = value & mask;
+    return '${(network >> 24) & 255}.${(network >> 16) & 255}.${(network >> 8) & 255}.${network & 255}/$prefix';
+  }
+}
+
+class MikroTikProvisioningPlan {
+  const MikroTikProvisioningPlan({required this.steps});
+
+  final List<MikroTikProvisioningStep> steps;
+
+  String get script => steps
+      .asMap()
+      .entries
+      .map(
+        (entry) =>
+            '# STEP ${entry.key + 1}: ${entry.value.title}\n${entry.value.command}',
+      )
+      .join('\n\n');
+}
+
+class MikroTikProvisioningStep {
+  const MikroTikProvisioningStep({
+    required this.title,
+    required this.description,
+    required this.command,
+  });
+
+  final String title;
+  final String description;
+  final String command;
 }
