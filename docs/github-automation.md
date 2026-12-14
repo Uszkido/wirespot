@@ -55,6 +55,21 @@ release keystore is available. Configure signing secrets before distributing
 an APK outside controlled testing; a debug-signed fallback is not suitable for
 Play Store or long-term production distribution.
 
+### Configure a stable Android signing key
+
+In the repository's **Settings → Secrets and variables → Actions**, add these
+repository secrets:
+
+- `ANDROID_KEYSTORE_BASE64` — the base64-encoded `upload-keystore.jks`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+The CI workflow decodes the keystore only during the build and creates the
+ignored `android/key.properties` file. Keep the keystore and passwords backed
+up privately. Once a signed release has been installed, future releases using
+the same key and a higher `versionCode` can update it in place.
+
 ## Dependency Automation
 
 Workflow configuration: `.github/dependabot.yml`
