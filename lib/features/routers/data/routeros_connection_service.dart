@@ -171,15 +171,58 @@ class RouterOsConnectionService implements RouterConnector {
       throw const RouterOsApiException('Router resource response was empty.');
     }
 
+    final interfaces = interfaceResponse.records
+        .map(RouterOsInterface.fromApi)
+        .where((interface) => interface.name.isNotEmpty)
+        .toList();
+    final measuredInterfaces = await Future.wait(
+      interfaces.map((interface) async {
+        try {
+          final traffic = await execute(
+            router,
+            '/interface/monitor-traffic',
+            attributes: {'interface': interface.name, 'once': ''},
+          );
+          final record = traffic.records.isEmpty
+              ? const <String, String>{}
+              : traffic.records.first;
+          return RouterOsInterface.fromApi({
+            ...{
+              'name': interface.name,
+              'type': interface.type,
+              'running': interface.running.toString(),
+              'disabled': interface.disabled.toString(),
+              if (interface.defaultName != null)
+                'default-name': interface.defaultName!,
+              if (interface.macAddress != null)
+                'mac-address': interface.macAddress!,
+              if (interface.speed != null) 'speed': interface.speed!,
+              if (interface.fullDuplex != null)
+                'full-duplex': interface.fullDuplex.toString(),
+              if (interface.linkDowns != null)
+                'link-downs': interface.linkDowns.toString(),
+              if (interface.lastLinkUpTime != null)
+                'last-link-up-time': interface.lastLinkUpTime!,
+              if (interface.rxByte != null)
+                'rx-byte': interface.rxByte.toString(),
+              if (interface.txByte != null)
+                'tx-byte': interface.txByte.toString(),
+            },
+            ...record,
+          });
+        } on Object {
+          // A monitor-traffic failure must not hide the interface inventory.
+          return interface;
+        }
+      }),
+    );
+
     return RouterOsRouterSnapshot(
       identity: identityResponse.records.isEmpty
           ? ''
           : identityResponse.records.first['name'] ?? '',
       resource: RouterOsSystemResource.fromApi(resourceRecords.first),
-      interfaces: interfaceResponse.records
-          .map(RouterOsInterface.fromApi)
-          .where((interface) => interface.name.isNotEmpty)
-          .toList(),
+      interfaces: measuredInterfaces,
     );
   }
 

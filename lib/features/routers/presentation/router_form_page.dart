@@ -1122,6 +1122,8 @@ class _MikroTikProvisioningDialogState
   final _vpnAddressController = TextEditingController(text: '10.77.0.2/24');
   final _vpnPeerController = TextEditingController();
   final _vpnEndpointController = TextEditingController();
+  final _wanController = TextEditingController(text: 'ether1');
+  final _secondWanController = TextEditingController();
   MikroTikProvisioningPlan? _plan;
   String? _error;
 
@@ -1135,6 +1137,8 @@ class _MikroTikProvisioningDialogState
     _vpnAddressController.dispose();
     _vpnPeerController.dispose();
     _vpnEndpointController.dispose();
+    _wanController.dispose();
+    _secondWanController.dispose();
     super.dispose();
   }
 
@@ -1154,6 +1158,8 @@ class _MikroTikProvisioningDialogState
             vpnAddress: _vpnAddressController.text,
             vpnPeerPublicKey: _vpnPeerController.text,
             vpnEndpoint: _vpnEndpointController.text,
+            wanInterface: _wanController.text,
+            secondWanInterface: _secondWanController.text,
           );
       setState(() {
         _plan = plan;
@@ -1242,6 +1248,20 @@ class _MikroTikProvisioningDialogState
                 decoration: const InputDecoration(
                   labelText: 'WireSpot server endpoint (optional)',
                   helperText: 'Example: vpn.example.com',
+                ),
+              ),
+              TextField(
+                controller: _wanController,
+                decoration: const InputDecoration(
+                  labelText: 'Internet/WAN interface',
+                  helperText: 'Example: ether1',
+                ),
+              ),
+              TextField(
+                controller: _secondWanController,
+                decoration: const InputDecoration(
+                  labelText: 'Second WAN interface (optional)',
+                  helperText: 'Enables a reviewable two-link PCC plan',
                 ),
               ),
               if (_error != null) ...[

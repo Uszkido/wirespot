@@ -402,6 +402,18 @@ class _DashboardContent extends ConsumerWidget {
                     value: memoryPercent == null ? '--' : '$memoryPercent%',
                     onTap: () => _showMemoryDetails(context, resource),
                   ),
+                  MetricCard(
+                    width: cardWidth,
+                    icon: Icons.speed_outlined,
+                    label: 'Throughput',
+                    value: _throughputLabel(
+                      routerSnapshot?.interfaces ?? const [],
+                    ),
+                    onTap: () => _showThroughputDetails(
+                      context,
+                      routerSnapshot?.interfaces ?? const [],
+                    ),
+                  ),
                 ],
               );
             },
@@ -428,6 +440,57 @@ class _DashboardContent extends ConsumerWidget {
     }
     final used = resource.totalMemory - resource.freeMemory;
     return ((used / resource.totalMemory) * 100).round();
+  }
+
+  String _throughputLabel(List<RouterOsInterface> interfaces) {
+    final bits = interfaces.fold<int>(
+      0,
+      (sum, item) =>
+          sum + (item.rxBitsPerSecond ?? 0) + (item.txBitsPerSecond ?? 0),
+    );
+    if (bits <= 0) return '--';
+    return bits >= 1000000
+        ? '${(bits / 1000000).toStringAsFixed(1)} Mbps'
+        : '${(bits / 1000).toStringAsFixed(0)} Kbps';
+  }
+
+  void _showThroughputDetails(
+    BuildContext context,
+    List<RouterOsInterface> interfaces,
+  ) {
+    final measured = interfaces
+        .where(
+          (item) =>
+              (item.rxBitsPerSecond ?? 0) > 0 ||
+              (item.txBitsPerSecond ?? 0) > 0,
+        )
+        .toList();
+    _showMetricSheet(
+      context,
+      title: 'Live throughput',
+      icon: Icons.speed_outlined,
+      rows: measured.isEmpty
+          ? const [
+              _MetricDetail(
+                label: 'Status',
+                value: 'No traffic sample available',
+              ),
+            ]
+          : [
+              for (final item in measured)
+                _MetricDetail(
+                  label: item.name,
+                  value:
+                      '↓ ${_rate(item.rxBitsPerSecond)}  ↑ ${_rate(item.txBitsPerSecond)}',
+                ),
+            ],
+    );
+  }
+
+  String _rate(int? bits) {
+    final value = bits ?? 0;
+    if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(2)} Mbps';
+    return '${(value / 1000).toStringAsFixed(1)} Kbps';
   }
 
   void _showTodaySales(BuildContext context, DashboardSnapshot snapshot) {

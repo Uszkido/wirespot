@@ -115,13 +115,17 @@ void main() {
       poolRange: '10.10.0.10-10.10.0.254',
     );
 
-    expect(plan.steps, hasLength(6));
+    expect(plan.steps, hasLength(7));
     expect(plan.steps.first.title, 'Create the WireSpot API account');
     expect(plan.script, contains('address=10.10.0.0/24'));
     expect(plan.script, contains('gateway=10.10.0.1'));
     expect(plan.script, contains('name="wirespot-hotspot"'));
-    expect(plan.script, contains('# STEP 6: Verify before connecting WireSpot'));
+    expect(
+      plan.script,
+      contains('# STEP 7: Verify before connecting WireSpot'),
+    );
     expect(plan.script, contains('WireGuard'));
+    expect(plan.script, contains('masquerade'));
   });
 
   test('rejects an invalid hotspot CIDR', () {

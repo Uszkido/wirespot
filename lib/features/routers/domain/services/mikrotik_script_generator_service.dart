@@ -18,6 +18,8 @@ class MikroTikScriptGeneratorService {
     String vpnAddress = '10.77.0.2/24',
     String vpnPeerPublicKey = '',
     String vpnEndpoint = '',
+    String wanInterface = 'ether1',
+    String secondWanInterface = '',
   }) {
     _validate(username, password, apiPort);
     final interfaceName = lanInterface.trim();
@@ -54,6 +56,10 @@ class MikroTikScriptGeneratorService {
     );
     final safeVpnPeer = _quote(vpnPeerPublicKey.trim());
     final safeVpnEndpoint = _quote(vpnEndpoint.trim());
+    final safeWan = _quote(
+      wanInterface.trim().isEmpty ? 'ether1' : wanInterface.trim(),
+    );
+    final safeSecondWan = _quote(secondWanInterface.trim());
     final apiSsl = enableSsl
         ? '/ip service set api-ssl disabled=no port=${apiPort + 1}'
         : '# API-SSL left disabled; use WireGuard or a trusted LAN.';
@@ -90,6 +96,21 @@ class MikroTikScriptGeneratorService {
           command:
               ':if ([:len [/ip hotspot profile find name="wirespot-profile"]] = 0) do={ /ip hotspot profile add name="wirespot-profile" hotspot-address=$safeGateway dns-name=$safeDns html-directory=hotspot }\n:if ([:len [/ip hotspot find name="wirespot-hotspot"]] = 0) do={ /ip hotspot add name="wirespot-hotspot" interface="$safeInterface" address-pool="wirespot-pool" profile="wirespot-profile" disabled=no }\n:if ([:len [/ip hotspot user profile find name="wirespot-default"]] = 0) do={ /ip hotspot user profile add name="wirespot-default" shared-users=1 }',
         ),
+        MikroTikProvisioningStep(
+          title: 'Apply safe firewall and internet NAT',
+          description:
+              'Adds a default-deny input policy for the WAN and a masquerade rule so hotspot clients can reach the internet.',
+          command:
+              ':if ([:len [/ip firewall filter find comment="WireSpot: allow established"]] = 0) do={ /ip firewall filter add chain=input action=accept connection-state=established,related comment="WireSpot: allow established" }\n:if ([:len [/ip firewall filter find comment="WireSpot: drop WAN input"]] = 0) do={ /ip firewall filter add chain=input action=drop in-interface="$safeWan" comment="WireSpot: drop WAN input" }\n:if ([:len [/ip firewall nat find comment="WireSpot: masquerade"]] = 0) do={ /ip firewall nat add chain=srcnat out-interface="$safeWan" action=masquerade comment="WireSpot: masquerade" }',
+        ),
+        if (secondWanInterface.trim().isNotEmpty)
+          MikroTikProvisioningStep(
+            title: 'Configure two-WAN load balancing',
+            description:
+                'Adds a reviewable PCC policy for two internet links. Confirm gateway health checks and provider policy before enabling it.',
+            command:
+                ':if ([:len [/ip firewall mangle find comment="WireSpot: PCC WAN1"]] = 0) do={ /ip firewall mangle add chain=prerouting in-interface="$safeInterface" connection-mark=no-mark per-connection-classifier=both-addresses-and-ports:2/0 action=mark-connection new-connection-mark=wire-wan1 passthrough=yes comment="WireSpot: PCC WAN1" }\n:if ([:len [/ip firewall mangle find comment="WireSpot: PCC WAN2"]] = 0) do={ /ip firewall mangle add chain=prerouting in-interface="$safeInterface" connection-mark=no-mark per-connection-classifier=both-addresses-and-ports:2/1 action=mark-connection new-connection-mark=wire-wan2 passthrough=yes comment="WireSpot: PCC WAN2" }\n# Add provider-specific marked routes for $safeWan and $safeSecondWan after confirming gateway addresses.',
+          ),
         MikroTikProvisioningStep(
           title: 'Set up secure remote access (WireGuard)',
           description:

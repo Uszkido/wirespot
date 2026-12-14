@@ -46,6 +46,8 @@ class RouterOsInterface {
     this.lastLinkUpTime,
     this.rxByte,
     this.txByte,
+    this.rxBitsPerSecond,
+    this.txBitsPerSecond,
   });
 
   final String name;
@@ -62,6 +64,8 @@ class RouterOsInterface {
   final String? lastLinkUpTime;
   final int? rxByte;
   final int? txByte;
+  final int? rxBitsPerSecond;
+  final int? txBitsPerSecond;
 
   factory RouterOsInterface.fromApi(Map<String, String> record) {
     return RouterOsInterface(
@@ -79,6 +83,8 @@ class RouterOsInterface {
       lastLinkUpTime: record['last-link-up-time'],
       rxByte: int.tryParse(record['rx-byte'] ?? ''),
       txByte: int.tryParse(record['tx-byte'] ?? ''),
+      rxBitsPerSecond: int.tryParse(record['rx-bits-per-second'] ?? ''),
+      txBitsPerSecond: int.tryParse(record['tx-bits-per-second'] ?? ''),
     );
   }
 }
