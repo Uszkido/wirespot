@@ -19,6 +19,9 @@ void main() {
     expect(find.text(AppBranding.partnershipLine), findsOneWidget);
     expect(find.byType(BrandLogo), findsOneWidget);
 
-    await tester.pump(const Duration(milliseconds: 1000));
+    // Auth bootstrap has a bounded five-second secure-storage recovery guard.
+    // Advance beyond it so the test does not dispose the tree with that guard
+    // timer still pending.
+    await tester.pump(const Duration(seconds: 6));
   });
 }
