@@ -3,10 +3,30 @@ import 'package:flutter/services.dart';
 
 import '../../../core/branding/app_branding.dart';
 import '../../../core/platform/external_action_service.dart';
+import '../../../core/update/app_update_service.dart';
 import '../../../shared/widgets/brand_logo.dart';
 
-class AboutPage extends StatelessWidget {
+class AboutPage extends StatefulWidget {
   const AboutPage({super.key});
+
+  @override
+  State<AboutPage> createState() => _AboutPageState();
+}
+
+class _AboutPageState extends State<AboutPage> {
+  late Future<AppUpdate?> _updateFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _updateFuture = const AppUpdateService().check();
+  }
+
+  void _checkForUpdates() {
+    setState(() {
+      _updateFuture = const AppUpdateService().check();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +74,52 @@ class AboutPage extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: 16),
+          FutureBuilder<AppUpdate?>(
+            future: _updateFuture,
+            builder: (context, snapshot) {
+              final update = snapshot.data;
+              final hasError = snapshot.hasError;
+              return Card(
+                child: ListTile(
+                  leading: Icon(
+                    update == null
+                        ? Icons.system_update_alt_outlined
+                        : Icons.new_releases_outlined,
+                    color: update == null ? null : colors.primary,
+                  ),
+                  title: Text(
+                    update == null
+                        ? 'Software updates'
+                        : 'WireSpot ${update.version} is available',
+                  ),
+                  subtitle: Text(
+                    snapshot.connectionState == ConnectionState.waiting
+                        ? 'Checking the latest release…'
+                        : hasError
+                        ? 'Could not check right now. Try again later.'
+                        : update == null
+                        ? 'You are using the latest release.'
+                        : 'Download the update and confirm installation when Android asks.',
+                  ),
+                  trailing: update == null
+                      ? IconButton(
+                          tooltip: 'Check for updates',
+                          onPressed:
+                              snapshot.connectionState ==
+                                  ConnectionState.waiting
+                              ? null
+                              : _checkForUpdates,
+                          icon: const Icon(Icons.refresh),
+                        )
+                      : FilledButton(
+                          onPressed: () => _openUpdate(context, update),
+                          child: const Text('Update'),
+                        ),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 16),
           Card(
@@ -135,6 +201,16 @@ class AboutPage extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _openUpdate(BuildContext context, AppUpdate update) async {
+    final opened = await ExternalActionService.openWebsite(
+      update.apkUrl ?? update.releaseUrl,
+    );
+    if (!context.mounted || opened) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not open the update download.')),
     );
   }
 
