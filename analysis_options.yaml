@@ -6,6 +6,10 @@ analyzer:
     - wirespot_backend/**
   errors:
     use_null_aware_elements: ignore
+    # Flutter 3.50 began deprecating package:flutter/material.dart in favour
+    # of material_ui. Keep the current cross-platform UI source compatible
+    # while the migration is planned as a separate, tested change.
+    deprecated_member_use: ignore
 
 linter:
   rules:
