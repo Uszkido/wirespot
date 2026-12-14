@@ -81,7 +81,10 @@ jobs:
 
       - name: Verify APK release signature
         shell: bash
-        run: apksigner verify --verbose build/app/outputs/flutter-apk/app-release.apk
+        run: |
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$apksigner" || { echo "Android apksigner was not found" >&2; exit 1; }
+          "$apksigner" verify --verbose build/app/outputs/flutter-apk/app-release.apk
 
       - name: Validate Android native runtime libraries
         shell: bash
