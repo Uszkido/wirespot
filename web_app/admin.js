@@ -6,6 +6,7 @@
     $('admin-active').textContent = payload.activeCount ?? 0;
     $('admin-total').textContent = payload.totalCount ?? 0;
     $('admin-orgs').textContent = payload.organizations ?? 0;
+    $('admin-users').textContent = Array.isArray(payload.users) ? payload.users.length : 0;
     const rows = Array.isArray(payload.clients) ? payload.clients : [];
     $('admin-clients').innerHTML = rows.length ? rows.map(client => {
       const seen = new Date(client.lastSeenAt || '');
@@ -19,11 +20,23 @@
       if (!response.ok) throw new Error('The installation could not be removed.');
       await load();
     }));
+    const users = Array.isArray(payload.users) ? payload.users : [];
+    const sessions = Array.isArray(payload.sessions) ? payload.sessions : [];
+    $('admin-users-table').innerHTML = users.length ? users.map(user => {
+      const session = sessions.find(item => item.organizationId === user.organizationId && item.active);
+      return `<tr><td>${user.email || '—'}</td><td><code>${user.organizationId || '—'}</code></td><td>${user.role || '—'}</td><td><span class="badge badge-${session ? 'success' : 'info'}">${session ? 'Active session' : 'No active session'}</span></td></tr>`;
+    }).join('') : '<tr><td colspan="4">No users registered.</td></tr>';
+    const bindings = Array.isArray(payload.bindings) ? payload.bindings : [];
+    const queues = Array.isArray(payload.queues) ? payload.queues : [];
+    $('admin-ops-table').innerHTML = [...bindings.map(item => ({ ...item, kind: 'Pairing binding', state: item.active ? 'Active' : 'Expired', time: item.expiresAt })), ...queues.map(item => ({ ...item, kind: `Queue: ${item.type || 'command'}`, state: item.status || 'pending', time: item.createdAt }))].map(item => `<tr><td>${item.kind}</td><td><code>${item.organizationId || '—'}</code></td><td>${item.state}</td><td>${item.time || '—'}</td></tr>`).join('') || '<tr><td colspan="4">No bindings or queued commands.</td></tr>';
+    const deployment = payload.deployment || {};
+    const cookies = payload.cookies || {};
+    $('admin-deployment').innerHTML = `<div><strong>API mode</strong><span>${deployment.authenticationMode || 'unknown'}</span></div><div><strong>Production ready</strong><span>${deployment.productionReady ? 'Yes' : 'No'}</span></div><div><strong>Cookies</strong><span>${cookies.storedByApi ? 'Stored by API' : 'Not stored by API'}</span></div><div><strong>Configuration</strong><span>${(deployment.configurationGaps || []).join(', ') || 'Complete'}</span></div>`;
   };
   const load = async () => {
     const base = $('admin-api').value.trim().replace(/\/$/, '');
     const token = sessionStorage.getItem('wirespot_platform_admin_session');
-    const response = await fetch(`${base}/api/v1/admin/clients`, { headers: { Authorization: `Bearer ${token}` } });
+    const response = await fetch(`${base}/api/v1/admin/overview`, { headers: { Authorization: `Bearer ${token}` } });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.error || `Request failed (${response.status})`);
     render(payload);
