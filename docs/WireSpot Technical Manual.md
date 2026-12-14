@@ -2,7 +2,7 @@
 
 **Product:** WireSpot hotspot operations platform  
 **Publisher:** Vexel Innovations, in collaboration with TechNova Technologies  
-**Release:** 1.0.3+34  
+**Release:** 1.1.1+36
 **Audience:** hotspot operators, field technicians, small ISPs, hotels, estates, and support teams
 
 ## 1. What WireSpot is

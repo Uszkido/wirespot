@@ -31,7 +31,7 @@ routers.
 
 | Item | Status |
 | --- | --- |
-| Current version | `1.0.3+34` |
+| Current version | `1.1.1+36` |
 | Android debug APK | Builds successfully |
 | Windows desktop | Windows runner added; CI produces a portable `windows-x64` artifact |
 | Linux desktop | Linux runner added; CI produces a portable `linux-x64` bundle |

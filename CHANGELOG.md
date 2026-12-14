@@ -4,7 +4,7 @@ All notable WireSpot changes should be documented here.
 
 The format follows practical release notes for operators and maintainers.
 
-## 1.0.3+34 - 2026-10-23
+## 1.1.1+36 - 2026-12-14
 
 Production-readiness and documentation update.
 
@@ -21,7 +21,7 @@ Production-readiness and documentation update.
 
 - Non-MikroTik connectors now fail closed for unsupported commands and
   snapshots instead of presenting simulated data.
-- Version metadata and the wiki now point to the current 1.0.3+34 artifact.
+- Version metadata and the wiki now point to the current 1.1.1+36 artifact.
 
 ## Unreleased
 
