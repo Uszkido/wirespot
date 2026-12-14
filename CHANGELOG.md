@@ -473,3 +473,7 @@ C:\tmp\wirespot_flutter\flutter\bin\flutter.bat --no-version-check build apk --d
 - Vendor-specific ESC/POS handling needs completion for printers that do not support standard SPP text mode.
 - Export actions are foundations and need polished file output flows.
 - Full RouterOS hotspot server setup wizard is planned for a later step.
+## 1.1.4
+
+- Show available WireSpot updates from the dashboard with a direct path to the installer.
+
