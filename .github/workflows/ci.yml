@@ -321,7 +321,9 @@ jobs:
   publish-release:
     name: Publish desktop and mobile builds to GitHub release
     if: ${{ startsWith(github.ref, 'refs/tags/') && github.event_name == 'push' }}
-    needs: [flutter, windows, linux, ios]
+    # iOS is an optional unsigned artifact. A macOS runner cancellation must
+    # not prevent the Android/Windows/Linux release from being published.
+    needs: [flutter, windows, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -350,4 +352,3 @@ jobs:
             release/WireSpot-${{ github.ref_name }}.aab
             release/WireSpot-windows-x64.zip
             release/WireSpot-linux-x64.tar.gz
-            release/WireSpot-ios-unsigned.zip

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.10
+
+- Published Android, Windows, and Linux releases independently of the optional unsigned iOS job.
+- Fixed the hotspot profile dialog analyzer failure that blocked release builds.
+
 ## 1.1.9
 
 - Added profile-based hotspot user assignment in the Mikhmon-style user flow.
