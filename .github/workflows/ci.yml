@@ -339,8 +339,11 @@ jobs:
       - name: Rename APK with release tag
         shell: bash
         run: |
-          mv release/app-release.apk "release/WireSpot-${GITHUB_REF_NAME}.apk"
-          mv release/app-release.aab "release/WireSpot-${GITHUB_REF_NAME}.aab"
+          apk="$(find release -type f -name app-release.apk -print -quit)"
+          aab="$(find release -type f -name app-release.aab -print -quit)"
+          test -n "$apk" && test -n "$aab"
+          mv "$apk" "release/WireSpot-${GITHUB_REF_NAME}.apk"
+          mv "$aab" "release/WireSpot-${GITHUB_REF_NAME}.aab"
 
       - name: Create or update GitHub release
         uses: softprops/action-gh-release@v2
