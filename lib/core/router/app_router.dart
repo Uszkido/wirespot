@@ -19,6 +19,8 @@ import '../../features/permissions/presentation/permission_readiness_page.dart';
 import '../../features/reports/presentation/reports_page.dart';
 import '../../features/routers/presentation/router_form_page.dart';
 import '../../features/routers/presentation/routers_page.dart';
+import '../../features/routers/presentation/phone_only_setup_page.dart';
+import '../../features/routers/presentation/router_terminal_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/splash/presentation/splash_page.dart';
 import '../../features/voucher/presentation/vouchers_page.dart';
@@ -168,6 +170,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             initialName: state.uri.queryParameters['name'],
           ),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.phoneOnlySetup,
+        name: 'phone-only-setup',
+        builder: (context, state) =>
+            const LicenseGate(child: PhoneOnlySetupPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.routerTerminal,
+        name: 'router-terminal',
+        builder: (context, state) =>
+            const LicenseGate(child: RouterTerminalPage()),
       ),
       GoRoute(
         path: '/routers/:routerId/edit',

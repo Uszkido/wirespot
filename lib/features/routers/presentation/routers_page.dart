@@ -50,6 +50,20 @@ class RoutersPage extends ConsumerWidget {
         title: Text(text.routers),
         actions: [
           IconButton(
+            tooltip: 'Phone-only MikroTik setup',
+            onPressed: canManageRouters
+                ? () => context.push(AppRoutes.phoneOnlySetup)
+                : null,
+            icon: const Icon(Icons.phone_android_outlined),
+          ),
+          IconButton(
+            tooltip: 'Professional router terminal',
+            onPressed: canManageRouters
+                ? () => context.push(AppRoutes.routerTerminal)
+                : null,
+            icon: const Icon(Icons.terminal_outlined),
+          ),
+          IconButton(
             tooltip: 'Discover routers on this network',
             onPressed: () => _discoverLanRouters(context),
             icon: const Icon(Icons.wifi_find_outlined),

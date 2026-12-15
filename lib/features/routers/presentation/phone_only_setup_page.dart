@@ -1,0 +1,224 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/di/providers.dart';
+import '../domain/entities/router_entity.dart';
+import '../domain/services/mikrotik_script_generator_service.dart';
+import '../domain/services/phone_only_setup_service.dart';
+import 'router_providers.dart';
+
+class PhoneOnlySetupPage extends ConsumerStatefulWidget {
+  const PhoneOnlySetupPage({super.key});
+
+  @override
+  ConsumerState<PhoneOnlySetupPage> createState() => _PhoneOnlySetupPageState();
+}
+
+class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
+  final _user = TextEditingController(text: 'wirespot');
+  final _password = TextEditingController();
+  final _ports = TextEditingController(text: 'ether2,ether3,ether4');
+  RouterEntity? _router;
+  MikroTikProvisioningPlan? _plan;
+  PhoneOnlySetupReport? _report;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _user.dispose();
+    _password.dispose();
+    _ports.dispose();
+    super.dispose();
+  }
+
+  Future<void> _buildPlan() async {
+    if (_router == null || _password.text.isEmpty) {
+      _message('Select a MikroTik and enter the new WireSpot password.');
+      return;
+    }
+    try {
+      final plan = const MikroTikScriptGeneratorService()
+          .generateProvisioningPlan(
+            username: _user.text,
+            password: _password.text,
+            hotspotPorts: _ports.text,
+          );
+      setState(() => _plan = plan);
+    } catch (error) {
+      _message('$error');
+    }
+  }
+
+  Future<void> _apply() async {
+    final router = _router;
+    final plan = _plan;
+    if (router == null || plan == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Apply phone-only setup?'),
+        content: const Text(
+          'WireSpot will create an encrypted backup, apply each step in order, verify the router after every step, and restore the backup if a step fails.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Apply securely'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _busy = true);
+    try {
+      final recovery = ref.read(routerDisasterRecoveryServiceProvider);
+      final snapshot = await recovery.createBackup(
+        router: router,
+        isAutomated: true,
+      );
+      final report = await const PhoneOnlySetupService().apply(
+        router: router,
+        connection: ref.read(routerConnectionServiceProvider),
+        plan: plan,
+        rollback: () async {
+          await recovery.restoreBackup(router: router, snapshot: snapshot);
+        },
+      );
+      if (mounted) setState(() => _report = report);
+      _message(
+        report.succeeded
+            ? 'Setup completed and verified.'
+            : 'Setup failed; rollback was attempted.',
+      );
+    } catch (error) {
+      _message('Setup failed: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _message(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final routers =
+        ref.watch(routersProvider).asData?.value ?? const <RouterEntity>[];
+    final mikrotiks = routers
+        .where((router) => router.vendor == RouterVendor.mikrotik)
+        .toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Phone-only MikroTik setup')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Connect your phone to the router LAN or Wi‑Fi, select the discovered router, then apply the verified setup. No PC or WinBox is required when the router is reachable and authenticated.',
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<RouterEntity>(
+            value: mikrotiks.contains(_router) ? _router : null,
+            decoration: const InputDecoration(
+              labelText: 'MikroTik router',
+              border: OutlineInputBorder(),
+            ),
+            items: mikrotiks
+                .map(
+                  (router) => DropdownMenuItem(
+                    value: router,
+                    child: Text('${router.name} (${router.host})'),
+                  ),
+                )
+                .toList(),
+            onChanged: (value) => setState(() => _router = value),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _user,
+            decoration: const InputDecoration(
+              labelText: 'WireSpot RouterOS username',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _password,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'New RouterOS password',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _ports,
+            decoration: const InputDecoration(
+              labelText: 'Hotspot ports',
+              hintText: 'ether2,ether3,ether4',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _buildPlan,
+            icon: const Icon(Icons.fact_check_outlined),
+            label: const Text('Review verified setup plan'),
+          ),
+          if (_plan != null) ...[
+            const SizedBox(height: 12),
+            ..._plan!.steps.asMap().entries.map(
+              (entry) => ListTile(
+                leading: CircleAvatar(child: Text('${entry.key + 1}')),
+                title: Text(entry.value.title),
+                subtitle: Text(entry.value.description),
+              ),
+            ),
+            FilledButton.icon(
+              onPressed: _busy ? null : _apply,
+              icon: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.play_arrow),
+              label: const Text('Apply step-by-step with rollback'),
+            ),
+          ],
+          if (_report != null) ...[
+            const SizedBox(height: 16),
+            Text(
+              'Execution report',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            ..._report!.steps.map(
+              (result) => ListTile(
+                leading: Icon(
+                  result.status == SetupStepStatus.passed
+                      ? Icons.check_circle
+                      : Icons.error,
+                  color: result.status == SetupStepStatus.passed
+                      ? Colors.green
+                      : Colors.red,
+                ),
+                title: Text(result.step.title),
+                subtitle: Text(result.error?.toString() ?? result.status.name),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

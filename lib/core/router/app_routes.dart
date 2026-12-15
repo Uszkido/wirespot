@@ -6,6 +6,8 @@ class AppRoutes {
   static const dashboard = '/dashboard';
   static const routers = '/routers';
   static const newRouter = '/routers/new';
+  static const phoneOnlySetup = '/routers/phone-only-setup';
+  static const routerTerminal = '/routers/terminal';
   static const hotspot = '/hotspot';
   static const vouchers = '/vouchers';
   static const reports = '/reports';

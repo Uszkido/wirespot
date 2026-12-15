@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.8
+
+- Added phone-only MikroTik setup with verified sequential execution and automatic rollback.
+- Added a protected professional RouterOS terminal with connection-path detection and write permission checks.
+
 ## 1.1.7
 
 - Fixed combined voucher/member portal forms so RouterOS receives one valid username and password pair.

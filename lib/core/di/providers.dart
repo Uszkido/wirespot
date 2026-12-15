@@ -24,6 +24,7 @@ import '../../features/routers/data/ruijie_cloud_connection_service.dart';
 import '../../features/routers/domain/services/router_connection_service.dart';
 import '../../features/routers/domain/services/router_fleet_connection_service.dart';
 import '../../features/routers/domain/services/active_router_service.dart';
+import '../../features/routers/domain/services/router_disaster_recovery_service.dart';
 import '../../features/scheduler/domain/services/scheduler_execution_service.dart';
 import '../../features/scheduler/domain/services/scheduler_settings_service.dart';
 import '../../features/settings/domain/repositories/settings_repository.dart';
@@ -38,6 +39,7 @@ import '../../features/voucher/domain/services/voucher_qr_service.dart';
 import '../../features/voucher/domain/services/voucher_receipt_template_service.dart';
 import '../database/app_database.dart';
 import '../storage/router_credential_store.dart';
+import '../storage/secure_storage_service.dart';
 import '../licensing/entitlement_service.dart';
 import '../printer/printer_service.dart';
 import '../share/share_service.dart';
@@ -114,6 +116,14 @@ final routerConnectionServiceProvider = Provider<RouterConnectionService>(
 final routerCredentialStoreProvider = Provider<RouterCredentialStore>(
   (ref) => sl<RouterCredentialStore>(),
 );
+
+final routerDisasterRecoveryServiceProvider =
+    Provider<RouterDisasterRecoveryService>(
+      (ref) => RouterDisasterRecoveryService(
+        connectionService: ref.watch(routerConnectionServiceProvider),
+        secureStorage: sl<SecureStorageService>(),
+      ),
+    );
 
 final routerFleetConnectionServiceProvider =
     Provider<RouterFleetConnectionService>(
