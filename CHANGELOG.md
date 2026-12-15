@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.15
+
+- Added DHCP, static IP, and PPPoE choices to the phone-only MikroTik setup wizard.
+- Added step-by-step WAN commands with verification and backup rollback support.
+- Included the optional first hotspot user in the transactional setup plan so failures restore the pre-setup backup.
+
 ## 1.1.14
 
 - Added LAN MikroTik discovery directly inside the phone-only setup flow.

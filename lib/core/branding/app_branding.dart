@@ -5,7 +5,7 @@ class AppBranding {
 
   /// User-facing semantic version. The internal build number remains in
   /// pubspec.yaml for Android and iOS update ordering.
-  static const version = '1.1.14';
+  static const version = '1.1.15';
   static const releaseChannel = 'Development / field testing';
   static const companyName = 'Vexel Innovations';
   static const collaboratorName = 'TechNova Technologies';

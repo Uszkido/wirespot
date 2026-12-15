@@ -23,6 +23,11 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
   final _bridge = TextEditingController(text: 'bridge-wirespot');
   final _firstUser = TextEditingController();
   final _firstPassword = TextEditingController();
+  final _staticIp = TextEditingController(text: '192.168.1.2/24');
+  final _staticGateway = TextEditingController(text: '192.168.1.1');
+  final _pppoeUser = TextEditingController();
+  final _pppoePassword = TextEditingController();
+  String _wanMode = 'dhcp';
   RouterEntity? _router;
   final _selectedPorts = <String>{'ether2', 'ether3', 'ether4'};
   MikroTikProvisioningPlan? _plan;
@@ -36,6 +41,10 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
     _bridge.dispose();
     _firstUser.dispose();
     _firstPassword.dispose();
+    _staticIp.dispose();
+    _staticGateway.dispose();
+    _pppoeUser.dispose();
+    _pppoePassword.dispose();
     super.dispose();
   }
 
@@ -45,13 +54,66 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
       return;
     }
     try {
-      final plan = const MikroTikScriptGeneratorService()
+      final basePlan = const MikroTikScriptGeneratorService()
           .generateProvisioningPlan(
             username: _user.text,
             password: _password.text,
             lanInterface: _bridge.text,
             hotspotPorts: _selectedPorts.join(','),
+            wanInterface: _wanMode == 'pppoe' ? 'wirespot-pppoe' : 'ether1',
           );
+      final steps = [...basePlan.steps];
+      if (_wanMode == 'dhcp') {
+        steps.insert(
+          2,
+          const MikroTikProvisioningStep(
+            title: 'Configure DHCP WAN',
+            description: 'Requests the ISP address automatically on ether1.',
+            command:
+                '/ip dhcp-client add interface="ether1" add-default-route=yes use-peer-dns=yes disabled=no comment="WireSpot DHCP WAN"',
+          ),
+        );
+      } else if (_wanMode == 'static') {
+        if (_staticIp.text.trim().isEmpty ||
+            _staticGateway.text.trim().isEmpty) {
+          throw ArgumentError('Enter the static WAN address and gateway.');
+        }
+        steps.insert(
+          2,
+          MikroTikProvisioningStep(
+            title: 'Configure static WAN',
+            description:
+                'Assigns the ISP address, default route, and DNS path.',
+            command:
+                '/ip address add address="${_quote(_staticIp.text)}" interface="ether1" comment="WireSpot static WAN"\n/ip route add dst-address=0.0.0.0/0 gateway="${_quote(_staticGateway.text)}" comment="WireSpot default route"',
+          ),
+        );
+      } else {
+        if (_pppoeUser.text.trim().isEmpty || _pppoePassword.text.isEmpty) {
+          throw ArgumentError('Enter the ISP PPPoE username and password.');
+        }
+        steps.insert(
+          2,
+          MikroTikProvisioningStep(
+            title: 'Configure PPPoE WAN',
+            description: 'Creates the ISP PPPoE client on ether1.',
+            command:
+                '/interface pppoe-client add name="wirespot-pppoe" interface="ether1" user="${_quote(_pppoeUser.text)}" password="${_quote(_pppoePassword.text)}" add-default-route=yes use-peer-dns=yes disabled=no comment="WireSpot PPPoE WAN"',
+          ),
+        );
+      }
+      if (_firstUser.text.trim().isNotEmpty && _firstPassword.text.isNotEmpty) {
+        steps.add(
+          MikroTikProvisioningStep(
+            title: 'Create the first hotspot user',
+            description:
+                'Creates the first operator-selected hotspot account under wirespot-default.',
+            command:
+                '/ip hotspot user add name="${_quote(_firstUser.text)}" password="${_quote(_firstPassword.text)}" profile="wirespot-default" service=hotspot comment="WireSpot first user"',
+          ),
+        );
+      }
+      final plan = MikroTikProvisioningPlan(steps: steps);
       setState(() => _plan = plan);
     } catch (error) {
       _message('$error');
@@ -98,16 +160,6 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
         },
       );
       if (mounted) setState(() => _report = report);
-      if (report.succeeded &&
-          _firstUser.text.trim().isNotEmpty &&
-          _firstPassword.text.isNotEmpty) {
-        await ref
-            .read(routerConnectionServiceProvider)
-            .execute(
-              router,
-              '/ip hotspot user add name="${_firstUser.text.trim().replaceAll('"', '\\"')}" password="${_firstPassword.text.replaceAll('"', '\\"')}" profile="wirespot-default" service=hotspot comment="WireSpot first user"',
-            );
-      }
       _message(
         report.succeeded
             ? 'Setup completed and verified.'
@@ -119,6 +171,9 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  static String _quote(String value) =>
+      value.trim().replaceAll('\\', '\\\\').replaceAll('"', '\\"');
 
   void _message(String text) {
     if (!mounted) return;
@@ -235,6 +290,60 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
               border: OutlineInputBorder(),
             ),
           ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: _wanMode,
+            decoration: const InputDecoration(
+              labelText: 'Internet/WAN setup',
+              border: OutlineInputBorder(),
+            ),
+            items: const [
+              DropdownMenuItem(
+                value: 'dhcp',
+                child: Text('DHCP (automatic ISP)'),
+              ),
+              DropdownMenuItem(value: 'static', child: Text('Static IP')),
+              DropdownMenuItem(value: 'pppoe', child: Text('PPPoE ISP')),
+            ],
+            onChanged: (value) => setState(() => _wanMode = value ?? 'dhcp'),
+          ),
+          if (_wanMode == 'static') ...[
+            const SizedBox(height: 8),
+            TextField(
+              controller: _staticIp,
+              decoration: const InputDecoration(
+                labelText: 'WAN IP/CIDR',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _staticGateway,
+              decoration: const InputDecoration(
+                labelText: 'WAN gateway',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+          if (_wanMode == 'pppoe') ...[
+            const SizedBox(height: 8),
+            TextField(
+              controller: _pppoeUser,
+              decoration: const InputDecoration(
+                labelText: 'PPPoE username',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _pppoePassword,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'PPPoE password',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           const Text('Select hotspot ports (WAN ether1 stays separate)'),
           Wrap(
