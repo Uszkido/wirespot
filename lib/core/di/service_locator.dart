@@ -62,6 +62,7 @@ import '../../features/voucher/domain/services/voucher_receipt_template_service.
 import '../../features/captive_portal/domain/services/payment_service.dart';
 import '../database/app_database.dart';
 import '../licensing/entitlement_service.dart';
+import '../licensing/store_billing_service.dart';
 import '../network/http_client_factory.dart';
 import '../api/routeros_client_factory.dart';
 import '../printer/platform_printer_service.dart';
@@ -349,4 +350,5 @@ Future<void> configureDependencies() async {
         serverEntitlementReader: sl<CloudServerEntitlementReader>(),
       ),
     );
+  sl.registerLazySingleton<StoreBillingService>(StoreBillingService.new);
 }

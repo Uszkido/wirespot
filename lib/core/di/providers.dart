@@ -41,6 +41,7 @@ import '../database/app_database.dart';
 import '../storage/router_credential_store.dart';
 import '../storage/secure_storage_service.dart';
 import '../licensing/entitlement_service.dart';
+import '../licensing/store_billing_service.dart';
 import '../printer/printer_service.dart';
 import '../share/share_service.dart';
 import '../vpn/unified_vpn_service.dart';
@@ -233,4 +234,8 @@ final schedulerExecutionServiceProvider = Provider<SchedulerExecutionService>(
 
 final entitlementServiceProvider = Provider<EntitlementService>(
   (ref) => sl<EntitlementService>(),
+);
+
+final storeBillingServiceProvider = Provider<StoreBillingService>(
+  (ref) => sl<StoreBillingService>(),
 );
