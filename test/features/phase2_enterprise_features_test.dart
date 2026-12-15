@@ -24,7 +24,7 @@ void main() {
 
       expect(html, contains('\$(link-login-only)'));
       expect(html, contains('WireSpot Hotspot'));
-      expect(html, contains('Voucher Code'));
+      expect(html, contains('Username or voucher code'));
     });
 
     test('generates OpenWrt standalone HTML', () {
