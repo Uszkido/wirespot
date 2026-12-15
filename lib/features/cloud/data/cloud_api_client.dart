@@ -62,26 +62,6 @@ class CloudApiClient {
     return response.data ?? {};
   }
 
-  /// Issues a signed, expiring enrollment payload for a router prepared before
-  /// delivery. The backend never returns a reusable organization credential.
-  Future<Map<String, dynamic>> issueRouterEnrollment() async {
-    final response = await _request('POST', 'enrollment/issue');
-    return response.data ?? {};
-  }
-
-  /// Redeems an enrollment token exactly once on the backend.
-  Future<Map<String, dynamic>> redeemRouterEnrollment(
-    String enrollmentToken,
-  ) async {
-    final response = await _request(
-      'POST',
-      'enrollment/redeem',
-      data: {'enrollmentToken': enrollmentToken.trim()},
-      requireSession: false,
-    );
-    return response.data ?? {};
-  }
-
   Future<Map<String, dynamic>> login(String email, String password) async {
     final response = await _request(
       'POST',
@@ -212,6 +192,25 @@ class CloudApiClient {
   }
 
   Uri _rootUri(Uri configured) => configured.replace(path: '/');
+}
+
+/// Enrollment operations are an extension so existing test doubles and
+/// connector implementations do not need to implement optional operations.
+extension CloudApiEnrollment on CloudApiClient {
+  Future<Map<String, dynamic>> issueRouterEnrollment() async {
+    final response = await postJson('enrollment/issue');
+    return response.data ?? {};
+  }
+
+  Future<Map<String, dynamic>> redeemRouterEnrollment(
+    String enrollmentToken,
+  ) async {
+    final response = await postJson(
+      'enrollment/redeem',
+      data: {'enrollmentToken': enrollmentToken.trim()},
+    );
+    return response.data ?? {};
+  }
 }
 
 /// Adapter keeps entitlement concerns out of the broad CloudApiClient
