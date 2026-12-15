@@ -219,6 +219,37 @@ class _CloudSettingsPageState extends ConsumerState<CloudSettingsPage> {
                       },
                 icon: const Icon(Icons.key_outlined),
                 label: const Text('Create one-time companion enrollment code'),
+              ),
+            if (hasSession)
+              OutlinedButton.icon(
+                onPressed: state.isLoading
+                    ? null
+                    : () async {
+                        final payload = await controller
+                            .createRouterEnrollmentPayload();
+                        if (!mounted || payload == null) return;
+                        final text =
+                            'WireSpot enrollment payload\n\n${payload['payload']}\n\nSignature\n${payload['signature']}';
+                        await Clipboard.setData(ClipboardData(text: text));
+                        if (!mounted || !context.mounted) return;
+                        showDialog<void>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: const Text('Signed router pre-enrollment'),
+                            content: SelectableText(
+                              '$text\n\nThis payload expires in 24 hours and is intended for a router prepared before delivery. It does not bypass RouterOS authentication.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(dialogContext),
+                                child: const Text('Close'),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                icon: const Icon(Icons.verified_user_outlined),
+                label: const Text('Create signed router pre-enrollment'),
               )
             else
               const Text(

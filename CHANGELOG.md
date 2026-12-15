@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.18
+
+- Connected the signed router pre-enrollment API to the cloud client and settings UI.
+- Operators can copy a 24-hour, one-time signed enrollment payload for pre-provisioned routers.
+
 ## 1.1.17
 
 - Added a connection-path indicator to the phone-only setup wizard.

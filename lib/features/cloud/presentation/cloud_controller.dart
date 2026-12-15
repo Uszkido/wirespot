@@ -331,6 +331,18 @@ class CloudController extends StateNotifier<CloudState> {
     }
   }
 
+  Future<Map<String, dynamic>?> createRouterEnrollmentPayload() async {
+    try {
+      return await _apiClient.issueRouterEnrollment();
+    } catch (error) {
+      state = state.copyWith(
+        errorMessage: () =>
+            'Could not create router enrollment payload: $error',
+      );
+      return null;
+    }
+  }
+
   Future<bool> signUp({
     required String email,
     required String password,
