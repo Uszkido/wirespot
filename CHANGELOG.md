@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.5
+
+- Added responsive portal designs and multi-port MikroTik bridge setup in the mobile wizard.
+
 All notable WireSpot changes should be documented here.
 
 The format follows practical release notes for operators and maintainers.
