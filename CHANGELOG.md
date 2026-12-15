@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.13
+
+- Added a cloud connection guide with local API, WireGuard, and companion-device paths plus one-time companion enrollment codes.
+
 ## 1.1.12
 
 - Simplified phone-only MikroTik onboarding with named bridge input, multi-port selection, and optional first hotspot user creation.

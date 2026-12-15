@@ -131,11 +131,103 @@ class _CloudSettingsPageState extends ConsumerState<CloudSettingsPage> {
               children: [
                 _buildConnectionCard(context, text, state, controller),
                 const SizedBox(height: 16),
+                _buildRemoteSetupCard(context, state, controller),
+                const SizedBox(height: 16),
                 _buildSessionCard(context, text, state, controller),
                 const SizedBox(height: 16),
                 _buildSyncDashboardCard(context, text, state, controller),
               ],
             ),
+    );
+  }
+
+  Widget _buildRemoteSetupCard(
+    BuildContext context,
+    CloudState state,
+    CloudController controller,
+  ) {
+    final hasSession = state.session != null && !state.session!.isExpired;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.router_outlined, size: 28),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Choose how WireSpot reaches the router',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.wifi),
+              title: Text('Nearby router'),
+              subtitle: Text(
+                'Use RouterOS API-SSL over the local LAN. No cloud relay is required.',
+              ),
+            ),
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.vpn_lock_outlined),
+              title: Text('Remote router with WireGuard'),
+              subtitle: Text(
+                'Keep API-SSL private and route the connection through the WireSpot tunnel.',
+              ),
+            ),
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.devices_other),
+              title: Text('Remote router without a public IP'),
+              subtitle: Text(
+                'Pair a phone or Windows companion at the site. It connects locally and polls WireSpot Cloud for commands.',
+              ),
+            ),
+            if (hasSession)
+              OutlinedButton.icon(
+                onPressed: state.isLoading
+                    ? null
+                    : () async {
+                        final code = await controller.createCompanionCode();
+                        if (!mounted || code == null) return;
+                        await Clipboard.setData(ClipboardData(text: code));
+                        if (!mounted || !context.mounted) return;
+                        showDialog<void>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: const Text('One-time companion enrollment'),
+                            content: SelectableText(
+                              '$code\n\nUse this code on the companion device at the router site. It expires in 10 minutes and can be used once. The companion keeps the router API private and reports command results back to this organization.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(dialogContext),
+                                child: const Text('Close'),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                icon: const Icon(Icons.key_outlined),
+                label: const Text('Create one-time companion enrollment code'),
+              )
+            else
+              const Text(
+                'Sign in to generate a one-time companion enrollment code.',
+                style: TextStyle(fontStyle: FontStyle.italic),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
