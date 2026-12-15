@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.17
+
+- Added a connection-path indicator to the phone-only setup wizard.
+- Added a preflight RouterOS connection test before backups or mutations begin.
+- Setup now clearly reports unreachable LAN, VPN, or companion paths before making changes.
+
 ## 1.1.16
 
 - Added optional captive-portal deployment to the phone-only MikroTik setup wizard.

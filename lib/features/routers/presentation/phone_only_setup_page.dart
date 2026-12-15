@@ -149,6 +149,13 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
     if (confirmed != true) return;
     setState(() => _busy = true);
     try {
+      final connection = ref.read(routerConnectionServiceProvider);
+      final reachable = await connection.testConnection(router);
+      if (!reachable) {
+        throw StateError(
+          'The selected ${router.remoteAccessMode.label} path is not reachable. Check the LAN/VPN or companion connection first.',
+        );
+      }
       final recovery = ref.read(routerDisasterRecoveryServiceProvider);
       final snapshot = await recovery.createBackup(
         router: router,
@@ -156,7 +163,7 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
       );
       final report = await const PhoneOnlySetupService().apply(
         router: router,
-        connection: ref.read(routerConnectionServiceProvider),
+        connection: connection,
         plan: plan,
         rollback: () async {
           await recovery.restoreBackup(router: router, snapshot: snapshot);
@@ -167,7 +174,7 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
         try {
           await const CaptivePortalService().deployToRouter(
             router: router,
-            connection: ref.read(routerConnectionServiceProvider),
+            connection: connection,
             template: CaptivePortalTemplate.defaultTemplate(),
             vendor: CaptivePortalVendor.mikrotik,
           );
@@ -262,6 +269,21 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
               ),
             ),
           ),
+          if (_router != null) ...[
+            const SizedBox(height: 8),
+            Card(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: ListTile(
+                leading: const Icon(Icons.alt_route),
+                title: Text(
+                  'Connection path: ${_router!.remoteAccessMode.label}',
+                ),
+                subtitle: Text(
+                  'WireSpot will verify this path before making any changes.',
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _busy ? null : _discoverRouter,
