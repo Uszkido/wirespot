@@ -24,20 +24,29 @@ class CloudApiClient {
   }) => _request('POST', path, data: data, idempotencyKey: idempotencyKey);
 
   Future<bool> testConnection() async {
-    try {
-      // Health is exposed at the service root so it can be used before a
-      // session exists. Authenticated API operations are mounted below
-      // /api/v1 (see _apiBaseUri below).
-      final response = await _request(
-        'GET',
-        'health',
-        requireSession: false,
-        includeApiPrefix: false,
-      );
-      return response.statusCode == 200;
-    } catch (_) {
-      return false;
+    // Render's free service can take a short time to wake. Retry a bounded
+    // number of times so the app recovers from a cold start without polling
+    // continuously or attempting to bypass the host's sleep policy.
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        // Health is exposed at the service root so it can be used before a
+        // session exists. Authenticated API operations are mounted below
+        // /api/v1 (see _apiBaseUri below).
+        final response = await _request(
+          'GET',
+          'health',
+          requireSession: false,
+          includeApiPrefix: false,
+        );
+        if (response.statusCode == 200) return true;
+      } catch (_) {
+        // Try again after a short cold-start backoff.
+      }
+      if (attempt < 2) {
+        await Future<void>.delayed(Duration(seconds: attempt + 1));
+      }
     }
+    return false;
   }
 
   Future<Map<String, dynamic>> pairDevice(
