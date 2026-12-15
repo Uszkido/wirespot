@@ -116,3 +116,23 @@ it does not cancel a Google Play subscription or revoke a server-side license.
 
 Never publish private signing keys, billing secrets, or server license signing
 secrets in the GitHub repository.
+
+## Email delivery from GitHub Actions
+
+The **Generate mobile device activation** workflow can email a generated code
+to the customer. Add these GitHub Actions repository secrets first:
+
+- `RESEND_API_KEY`: a Resend API key with permission to send mail.
+- `VEXEL_LICENSE_FROM_EMAIL`: a verified sender, for example
+  `WireSpot <licenses@your-verified-vexel-domain>`. A Gmail address cannot be
+  used as an arbitrary sender unless the email provider has verified it.
+
+When running the workflow, fill in **Recipient email**. The code is sent only
+after generation succeeds and remains available in the seven-day activation
+artifact for the operator. If the recipient field is left empty, the workflow
+generates the code without sending email.
+
+For production customer activation, prefer an authenticated Vexel website
+endpoint that records the customer, device ID, payment, and issued license.
+Keep the signing material and email provider key on the server; never put them
+in the Flutter app or browser.

@@ -16,6 +16,11 @@ on:
           - lifetime
           - monthly
           - yearly
+      recipient_email:
+        description: Optional customer email for delivery of the activation code
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -40,11 +45,16 @@ jobs:
         shell: bash
         env:
           DEVICE_ID: ${{ inputs.device_id }}
+          RECIPIENT_EMAIL: ${{ inputs.recipient_email }}
         run: |
           set -euo pipefail
           normalized="$(printf '%s' "$DEVICE_ID" | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]')"
           if [[ "${#normalized}" -lt 8 || ! "$normalized" =~ ^[A-Z0-9:_-]+$ ]]; then
             echo "Device ID must contain at least 8 letters, digits, ':', '_' or '-'." >&2
+            exit 1
+          fi
+          if [[ -n "$RECIPIENT_EMAIL" && ! "$RECIPIENT_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then
+            echo "Recipient email is not valid." >&2
             exit 1
           fi
           echo "DEVICE_ID=$normalized" >> "$GITHUB_ENV"
@@ -75,6 +85,39 @@ jobs:
             echo "Enter this activation in WireSpot Settings > Premium license. Local timed licenses rely on the device clock and cannot be remotely revoked."
           } | tee activation-summary.md >> "$GITHUB_STEP_SUMMARY"
           printf '%s\n' "$code" > activation-code.txt
+
+      - name: Email activation code to customer
+        if: ${{ inputs.recipient_email != '' }}
+        shell: bash
+        env:
+          RECIPIENT_EMAIL: ${{ inputs.recipient_email }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          LICENSE_FROM_EMAIL: ${{ secrets.VEXEL_LICENSE_FROM_EMAIL }}
+          PLAN: ${{ inputs.plan }}
+        run: |
+          set -euo pipefail
+          test -n "$RESEND_API_KEY" || {
+            echo "RESEND_API_KEY is required when recipient_email is provided." >&2
+            exit 1
+          }
+          test -n "$LICENSE_FROM_EMAIL" || {
+            echo "VEXEL_LICENSE_FROM_EMAIL is required when recipient_email is provided." >&2
+            exit 1
+          }
+          code="$(cat activation-code.txt)"
+          payload="$(jq -n \
+            --arg from "$LICENSE_FROM_EMAIL" \
+            --arg to "$RECIPIENT_EMAIL" \
+            --arg device "$DEVICE_ID" \
+            --arg plan "$PLAN" \
+            --arg code "$code" \
+            '{from:$from,to:[$to],subject:"Your WireSpot activation code",html:("<p>Hello,</p><p>Your WireSpot activation for device <strong>" + $device + "</strong> is ready.</p><p><strong>Plan:</strong> " + $plan + "<br><strong>Activation code:</strong> <code>" + $code + "</code></p><p>Open WireSpot Settings → Premium license, paste the code, and choose Apply license.</p><p>Keep this code private. It is bound to the device ID above.</p>")}')"
+          curl --fail-with-body --silent --show-error \
+            -X POST https://api.resend.com/emails \
+            -H "Authorization: Bearer $RESEND_API_KEY" \
+            -H 'Content-Type: application/json' \
+            --data "$payload"
+          echo "Activation code emailed to $RECIPIENT_EMAIL."
 
       - name: Upload activation record
         uses: actions/upload-artifact@v7
