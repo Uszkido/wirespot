@@ -1529,6 +1529,9 @@ Future<void> _showCreateUserDialog(
       ref.read(appSettingsProvider).asData?.value.currencyCode ?? 'NGN';
   var userMode = 'usernamePassword';
   var selectedProfile = profiles.isEmpty ? 'default' : profiles.first.name;
+  if (!context.mounted) {
+    return;
+  }
   try {
     final input = await showDialog<HotspotUserInput>(
       context: context,
