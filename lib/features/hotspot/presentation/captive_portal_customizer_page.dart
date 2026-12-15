@@ -60,9 +60,220 @@ class _CaptivePortalCustomizerPageState
     );
   }
 
+  void _applyPreset(String id) {
+    final preset = switch (id) {
+      'cafe-template' => _template.copyWith(
+        id: id,
+        name: 'Café warm welcome',
+        businessName: 'Your Café Wi‑Fi',
+        welcomeHeadline: 'Take a break and get connected',
+        tagline: 'Enter the access code from our team to continue.',
+        loginButtonLabel: 'Connect to Wi‑Fi',
+        primaryColorHex: '#D97706',
+        backgroundColorHex: '#451A03',
+        cardColorHex: '#78350F',
+      ),
+      'hotel-template' => _template.copyWith(
+        id: id,
+        name: 'Hotel concierge',
+        businessName: 'Guest Wi‑Fi',
+        welcomeHeadline: 'Welcome to your stay',
+        tagline: 'Use the access code provided at reception.',
+        loginButtonLabel: 'Start browsing',
+        primaryColorHex: '#C9A227',
+        backgroundColorHex: '#111827',
+        cardColorHex: '#1F2937',
+      ),
+      'campus-template' => _template.copyWith(
+        id: id,
+        name: 'Campus clean',
+        businessName: 'Campus Network',
+        welcomeHeadline: 'Connect to campus Wi‑Fi',
+        tagline: 'Sign in with your student or staff details.',
+        loginButtonLabel: 'Sign in',
+        primaryColorHex: '#16A34A',
+        backgroundColorHex: '#F0FDF4',
+        cardColorHex: '#FFFFFF',
+        textColorHex: '#14532D',
+      ),
+      'event-template' => _template.copyWith(
+        id: id,
+        name: 'Event bold colour',
+        businessName: 'Event Guest Wi‑Fi',
+        welcomeHeadline: 'You are almost in',
+        tagline: 'Enter the guest code from the event team.',
+        loginButtonLabel: 'Get online',
+        primaryColorHex: '#DB2777',
+        backgroundColorHex: '#2E1065',
+        cardColorHex: '#4C1D95',
+      ),
+      _ => _template.copyWith(
+        id: 'default-template',
+        name: 'Modern blue glass',
+        businessName: 'WireSpot Hotspot',
+        welcomeHeadline: 'Welcome to High-Speed Wi‑Fi',
+        tagline: 'Enter your voucher code or login credentials to connect.',
+        loginButtonLabel: 'Connect Now',
+        primaryColorHex: '#0284C7',
+        backgroundColorHex: '#0F172A',
+        cardColorHex: '#1E293B',
+        textColorHex: '#F8FAFC',
+      ),
+    };
+    setState(() {
+      _template = preset;
+      _businessNameCtrl.text = preset.businessName;
+      _headlineCtrl.text = preset.welcomeHeadline;
+      _taglineCtrl.text = preset.tagline;
+      _buttonLabelCtrl.text = preset.loginButtonLabel;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
+    final editor = SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Target Router Platform',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SegmentedButton<CaptivePortalVendor>(
+            segments: const [
+              ButtonSegment(
+                value: CaptivePortalVendor.mikrotik,
+                label: Text('MikroTik'),
+              ),
+              ButtonSegment(
+                value: CaptivePortalVendor.openwrt,
+                label: Text('OpenWrt'),
+              ),
+              ButtonSegment(
+                value: CaptivePortalVendor.ruijie,
+                label: Text('Ruijie'),
+              ),
+            ],
+            selected: {_selectedVendor},
+            onSelectionChanged: (set) {
+              setState(() => _selectedVendor = set.first);
+            },
+          ),
+          const SizedBox(height: 18),
+          DropdownButtonFormField<String>(
+            value: _template.id,
+            decoration: const InputDecoration(
+              labelText: 'Portal design',
+              helperText:
+                  'Choose a starting design, then edit the wording below.',
+              border: OutlineInputBorder(),
+            ),
+            items: const [
+              DropdownMenuItem(
+                value: 'default-template',
+                child: Text('Modern blue glass'),
+              ),
+              DropdownMenuItem(
+                value: 'cafe-template',
+                child: Text('Café warm welcome'),
+              ),
+              DropdownMenuItem(
+                value: 'hotel-template',
+                child: Text('Hotel concierge'),
+              ),
+              DropdownMenuItem(
+                value: 'campus-template',
+                child: Text('Campus clean'),
+              ),
+              DropdownMenuItem(
+                value: 'event-template',
+                child: Text('Event bold colour'),
+              ),
+            ],
+            onChanged: (value) {
+              if (value != null) _applyPreset(value);
+            },
+          ),
+          const SizedBox(height: 18),
+          TextField(
+            controller: _businessNameCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Business / Hotspot Name',
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (val) => setState(
+              () => _template = _template.copyWith(businessName: val),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _headlineCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Welcome Headline',
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (val) => setState(
+              () => _template = _template.copyWith(welcomeHeadline: val),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _taglineCtrl,
+            maxLines: 2,
+            decoration: const InputDecoration(
+              labelText: 'Tagline & Instructions',
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (val) =>
+                setState(() => _template = _template.copyWith(tagline: val)),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _buttonLabelCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Button Label',
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (val) => setState(
+              () => _template = _template.copyWith(loginButtonLabel: val),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _supportContactCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Support Contact Info',
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (val) => setState(
+              () => _template = _template.copyWith(supportContact: val),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                'Network setup is under Routers → Guided first-time setup. There you can create the bridge, select multiple hotspot ports, configure WAN, and review RouterOS commands before applying them.',
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _exportHtml,
+            icon: const Icon(Icons.download),
+            label: const Text('Export Portal HTML Package'),
+          ),
+        ],
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -75,118 +286,29 @@ class _CaptivePortalCustomizerPageState
           ),
         ],
       ),
-      body: Row(
-        children: [
-          Expanded(
-            flex: 5,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Target Router Platform',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SegmentedButton<CaptivePortalVendor>(
-                    segments: const [
-                      ButtonSegment(
-                        value: CaptivePortalVendor.mikrotik,
-                        label: Text('MikroTik'),
-                      ),
-                      ButtonSegment(
-                        value: CaptivePortalVendor.openwrt,
-                        label: Text('OpenWrt'),
-                      ),
-                      ButtonSegment(
-                        value: CaptivePortalVendor.ruijie,
-                        label: Text('Ruijie'),
-                      ),
-                    ],
-                    selected: {_selectedVendor},
-                    onSelectionChanged: (set) {
-                      setState(() => _selectedVendor = set.first);
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                  TextField(
-                    controller: _businessNameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Business / Hotspot Name',
-                      border: OutlineInputBorder(),
-                    ),
-                    onChanged: (val) => setState(
-                      () => _template = _template.copyWith(businessName: val),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _headlineCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Welcome Headline',
-                      border: OutlineInputBorder(),
-                    ),
-                    onChanged: (val) => setState(
-                      () =>
-                          _template = _template.copyWith(welcomeHeadline: val),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _taglineCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Tagline & Instructions',
-                      border: OutlineInputBorder(),
-                    ),
-                    onChanged: (val) => setState(
-                      () => _template = _template.copyWith(tagline: val),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _buttonLabelCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Button Label',
-                      border: OutlineInputBorder(),
-                    ),
-                    onChanged: (val) => setState(
-                      () =>
-                          _template = _template.copyWith(loginButtonLabel: val),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _supportContactCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Support Contact Info',
-                      border: OutlineInputBorder(),
-                    ),
-                    onChanged: (val) => setState(
-                      () => _template = _template.copyWith(supportContact: val),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton.icon(
-                    onPressed: _exportHtml,
-                    icon: const Icon(Icons.download),
-                    label: const Text('Export Portal HTML Package'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const VerticalDivider(width: 1),
-          Expanded(
-            flex: 4,
-            child: _CaptivePortalPreview(
-              template: _template,
-              vendor: _selectedVendor,
-            ),
-          ),
-        ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final preview = _CaptivePortalPreview(
+            template: _template,
+            vendor: _selectedVendor,
+          );
+          if (constraints.maxWidth < 820) {
+            return ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                editor,
+                SizedBox(height: 520, child: preview),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(flex: 5, child: editor),
+              const VerticalDivider(width: 1),
+              Expanded(flex: 4, child: preview),
+            ],
+          );
+        },
       ),
     );
   }
