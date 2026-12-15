@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.16
+
+- Added optional captive-portal deployment to the phone-only MikroTik setup wizard.
+- The portal is backed up and deployed only after the verified router plan succeeds.
+- A portal failure restores the complete pre-setup router backup.
+
 ## 1.1.15
 
 - Added DHCP, static IP, and PPPoE choices to the phone-only MikroTik setup wizard.

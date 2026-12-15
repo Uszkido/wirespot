@@ -8,6 +8,8 @@ import '../domain/services/mikrotik_script_generator_service.dart';
 import '../domain/services/phone_only_setup_service.dart';
 import '../domain/entities/router_discovery_result.dart';
 import '../domain/services/router_discovery_service.dart';
+import '../../hotspot/domain/entities/captive_portal_template.dart';
+import '../../hotspot/domain/services/captive_portal_service.dart';
 import 'router_providers.dart';
 
 class PhoneOnlySetupPage extends ConsumerStatefulWidget {
@@ -28,6 +30,7 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
   final _pppoeUser = TextEditingController();
   final _pppoePassword = TextEditingController();
   String _wanMode = 'dhcp';
+  bool _deployDefaultPortal = true;
   RouterEntity? _router;
   final _selectedPorts = <String>{'ether2', 'ether3', 'ether4'};
   MikroTikProvisioningPlan? _plan;
@@ -160,9 +163,27 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
         },
       );
       if (mounted) setState(() => _report = report);
+      if (report.succeeded && _deployDefaultPortal) {
+        try {
+          await const CaptivePortalService().deployToRouter(
+            router: router,
+            connection: ref.read(routerConnectionServiceProvider),
+            template: CaptivePortalTemplate.defaultTemplate(),
+            vendor: CaptivePortalVendor.mikrotik,
+          );
+        } catch (portalError) {
+          await recovery.restoreBackup(router: router, snapshot: snapshot);
+          _message(
+            'Portal deployment failed; the complete setup was rolled back: $portalError',
+          );
+          return;
+        }
+      }
       _message(
         report.succeeded
-            ? 'Setup completed and verified.'
+            ? (_deployDefaultPortal
+                  ? 'Setup and captive portal completed and verified.'
+                  : 'Setup completed and verified.')
             : 'Setup failed; rollback was attempted.',
       );
     } catch (error) {
@@ -378,6 +399,16 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
             decoration: const InputDecoration(
               labelText: 'First hotspot password (optional)',
               border: OutlineInputBorder(),
+            ),
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _deployDefaultPortal,
+            onChanged: (value) =>
+                setState(() => _deployDefaultPortal = value ?? true),
+            title: const Text('Deploy the WireSpot captive portal'),
+            subtitle: const Text(
+              'Uploads the default responsive login page after setup succeeds.',
             ),
           ),
           const SizedBox(height: 12),
