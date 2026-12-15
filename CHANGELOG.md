@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.11
+
+- Fixed GitHub release artifact discovery and Firebase deployment validation.
+
 ## 1.1.10
 
 - Published Android, Windows, and Linux releases independently of the optional unsigned iOS job.
