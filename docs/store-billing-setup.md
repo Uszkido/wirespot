@@ -63,3 +63,15 @@ write the same entitlement record, with `source` set to `paystack` or `vexel`.
 Do not expose the GitHub activation workflow or a signing secret in the
 browser. GitHub Actions remains for release builds and controlled operator
 tasks; customer activation must go through an authenticated backend endpoint.
+
+## Release automation
+
+Pushing a `v*` tag runs the WireSpot CI build for Android, Windows, Linux, and
+iOS and publishes the artifacts to a GitHub release. Android releases include
+both a signed APK for direct downloads and a signed AAB for Google Play. The
+Vexel download page reads the latest GitHub release, so new tagged builds are
+picked up automatically without another CMS edit.
+
+Store publishing itself still requires the store credentials and signing
+configuration described above. Keep those credentials in GitHub/Vercel
+secrets and never expose them to the browser.
