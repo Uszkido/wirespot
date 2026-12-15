@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/licensing/entitlement_service.dart';
 import '../../../../core/vpn/wireguard_vpn_service.dart';
 import '../../../hotspot/domain/services/hotspot_service.dart';
 import '../../../routers/domain/entities/router_entity.dart';
@@ -44,6 +45,16 @@ class BackupService {
       AppSettingsKeys.businessPhone,
       AppSettingsKeys.businessWebsite,
       AppSettingsKeys.businessLogoPath,
+      // Keep the device-bound entitlement alongside the workspace backup. An
+      // app update keeps local storage automatically; after an uninstall the
+      // same values can be restored from a local/cloud backup and the license
+      // is still revalidated for this device and its expiry date.
+      EntitlementService.licenseKeySetting,
+      EntitlementService.deviceIdSetting,
+      EntitlementService.billingPlanSetting,
+      EntitlementService.billingSourceSetting,
+      EntitlementService.billingStatusSetting,
+      EntitlementService.billingEndsAtSetting,
     ]) {
       final value = await _repository.readSetting(key);
       if (value != null) {

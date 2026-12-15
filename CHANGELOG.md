@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.9
+
+- Added profile-based hotspot user assignment in the Mikhmon-style user flow.
+- Preserved WireGuard configurations, app settings, and active device-license metadata through local backups, cloud backups, and automatic restore after reinstall when the same organization is used. Expired or revoked activations are never restored as valid.
+
 ## 1.1.8
 
 - Added phone-only MikroTik setup with verified sequential execution and automatic rollback.
