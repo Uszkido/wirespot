@@ -743,6 +743,25 @@ class _PremiumLicenseCard extends ConsumerWidget {
               icon: const Icon(Icons.content_copy_outlined),
               label: const Text('Copy license request'),
             ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final opened = await ExternalActionService.openWebsite(
+                  AppBranding.activationWebsite,
+                );
+                if (!opened && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Could not open the Vexel activation page.',
+                      ),
+                    ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.open_in_new),
+              label: const Text('Request activation by email'),
+            ),
           ],
         ),
       ),
