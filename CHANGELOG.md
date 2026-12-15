@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.12
+
+- Simplified phone-only MikroTik onboarding with named bridge input, multi-port selection, and optional first hotspot user creation.
+
 ## 1.1.11
 
 - Fixed GitHub release artifact discovery and Firebase deployment validation.

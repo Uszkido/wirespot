@@ -17,8 +17,11 @@ class PhoneOnlySetupPage extends ConsumerStatefulWidget {
 class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
   final _user = TextEditingController(text: 'wirespot');
   final _password = TextEditingController();
-  final _ports = TextEditingController(text: 'ether2,ether3,ether4');
+  final _bridge = TextEditingController(text: 'bridge-wirespot');
+  final _firstUser = TextEditingController();
+  final _firstPassword = TextEditingController();
   RouterEntity? _router;
+  final _selectedPorts = <String>{'ether2', 'ether3', 'ether4'};
   MikroTikProvisioningPlan? _plan;
   PhoneOnlySetupReport? _report;
   bool _busy = false;
@@ -27,7 +30,9 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
   void dispose() {
     _user.dispose();
     _password.dispose();
-    _ports.dispose();
+    _bridge.dispose();
+    _firstUser.dispose();
+    _firstPassword.dispose();
     super.dispose();
   }
 
@@ -41,7 +46,8 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
           .generateProvisioningPlan(
             username: _user.text,
             password: _password.text,
-            hotspotPorts: _ports.text,
+            lanInterface: _bridge.text,
+            hotspotPorts: _selectedPorts.join(','),
           );
       setState(() => _plan = plan);
     } catch (error) {
@@ -89,6 +95,16 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
         },
       );
       if (mounted) setState(() => _report = report);
+      if (report.succeeded &&
+          _firstUser.text.trim().isNotEmpty &&
+          _firstPassword.text.isNotEmpty) {
+        await ref
+            .read(routerConnectionServiceProvider)
+            .execute(
+              router,
+              '/ip hotspot user add name="${_firstUser.text.trim().replaceAll('"', '\\"')}" password="${_firstPassword.text.replaceAll('"', '\\"')}" profile="wirespot-default" service=hotspot comment="WireSpot first user"',
+            );
+      }
       _message(
         report.succeeded
             ? 'Setup completed and verified.'
@@ -162,10 +178,46 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
           ),
           const SizedBox(height: 12),
           TextField(
-            controller: _ports,
+            controller: _bridge,
             decoration: const InputDecoration(
-              labelText: 'Hotspot ports',
-              hintText: 'ether2,ether3,ether4',
+              labelText: 'Hotspot bridge name',
+              hintText: 'bridge-wirespot',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text('Select hotspot ports (WAN ether1 stays separate)'),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (var index = 2; index <= 10; index++)
+                FilterChip(
+                  label: Text('ether$index'),
+                  selected: _selectedPorts.contains('ether$index'),
+                  onSelected: (selected) => setState(() {
+                    if (selected) {
+                      _selectedPorts.add('ether$index');
+                    } else {
+                      _selectedPorts.remove('ether$index');
+                    }
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _firstUser,
+            decoration: const InputDecoration(
+              labelText: 'First hotspot username (optional)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _firstPassword,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'First hotspot password (optional)',
               border: OutlineInputBorder(),
             ),
           ),
