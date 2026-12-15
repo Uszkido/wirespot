@@ -1514,15 +1514,21 @@ Future<void> _showCreateUserDialog(
   WidgetRef ref,
   RouterEntity router,
 ) async {
+  var profiles = <HotspotUserProfileEntity>[];
+  try {
+    profiles = await ref.read(hotspotProfilesProvider(router).future);
+  } catch (_) {
+    // Keep the user dialog usable offline; RouterOS will validate the profile.
+  }
   final usernameController = TextEditingController();
   final passwordController = TextEditingController();
-  final profileController = TextEditingController();
   final limitUptimeController = TextEditingController();
   final priceController = TextEditingController();
   final dataLimitMbController = TextEditingController();
   final currencyCode =
       ref.read(appSettingsProvider).asData?.value.currencyCode ?? 'NGN';
   var userMode = 'usernamePassword';
+  var selectedProfile = profiles.isEmpty ? 'default' : profiles.first.name;
   try {
     final input = await showDialog<HotspotUserInput>(
       context: context,
@@ -1572,9 +1578,31 @@ Future<void> _showCreateUserDialog(
                   ),
                 ],
                 const SizedBox(height: 8),
-                TextField(
-                  controller: profileController,
-                  decoration: const InputDecoration(labelText: 'Profile'),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedProfile,
+                  decoration: const InputDecoration(
+                    labelText: 'Hotspot user profile',
+                    helperText:
+                        'The RouterOS profile controls speed and limits.',
+                  ),
+                  items: [
+                    if (profiles.isEmpty)
+                      const DropdownMenuItem(
+                        value: 'default',
+                        child: Text('default'),
+                      ),
+                    ...profiles.map(
+                      (profile) => DropdownMenuItem(
+                        value: profile.name,
+                        child: Text(profile.name),
+                      ),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => selectedProfile = value);
+                    }
+                  },
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -1629,7 +1657,7 @@ Future<void> _showCreateUserDialog(
                     password: userMode == 'usernamePassword'
                         ? passwordController.text.trim()
                         : '',
-                    profile: profileController.text.trim(),
+                    profile: selectedProfile,
                     limitUptime: limitUptimeController.text.trim(),
                     limitBytesTotal: dataLimitMb == null
                         ? null
@@ -1663,7 +1691,6 @@ Future<void> _showCreateUserDialog(
     await Future<void>.delayed(const Duration(milliseconds: 300));
     usernameController.dispose();
     passwordController.dispose();
-    profileController.dispose();
     limitUptimeController.dispose();
     priceController.dispose();
     dataLimitMbController.dispose();
