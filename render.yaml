@@ -22,6 +22,10 @@ services:
         sync: false
       - key: WIRESPOT_STORE_PATH
         sync: false
+      - key: WIRESPOT_PUBLIC_API_URL
+        sync: false
+      - key: WIRESPOT_ENROLLMENT_SIGNING_SECRET
+        sync: false
       - key: WIRESPOT_ENTITLEMENT_ADMIN_TOKEN
         sync: false
       # Required only for the restricted platform usage dashboard.

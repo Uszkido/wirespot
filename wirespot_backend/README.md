@@ -17,6 +17,12 @@ it does not bypass RouterOS credentials or enable unsafe public management
 ports. A companion or local bootstrap is still required for a factory-reset
 router.
 
+The Render Blueprint declares these as unsynced secrets. Generate the signing
+secret with a password manager or a cryptographically secure generator and do
+not commit it to Git. Server-side signing protects enrollment integrity; it is
+not end-to-end encryption. Keep cloud command and backup payloads free of
+unnecessary credentials until the device-key exchange is deployed.
+
 ---
 
 ## Pilot deployment
