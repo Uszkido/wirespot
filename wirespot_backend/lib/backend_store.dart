@@ -18,6 +18,7 @@ class BackendStore {
   static final _entitlements = <String, Map<String, dynamic>>{};
   static final _commands = <String, List<Map<String, dynamic>>>{};
   static final _pairingCodes = <String, Map<String, dynamic>>{};
+  static final _enrollmentTokens = <String, Map<String, dynamic>>{};
   static final _accounts = <String, Map<String, dynamic>>{};
   static final _sessions = <String, Map<String, dynamic>>{};
   static final _platformSessions = <String, DateTime>{};
@@ -40,6 +41,7 @@ class BackendStore {
     _entitlements.clear();
     _commands.clear();
     _pairingCodes.clear();
+    _enrollmentTokens.clear();
     _accounts.clear();
     _sessions.clear();
     _platformSessions.clear();
@@ -74,6 +76,7 @@ class BackendStore {
       }
       _readLists(root['appClients'], _appClients);
       _readMaps(root['pairingCodes'], _pairingCodes);
+      _readMaps(root['enrollmentTokens'], _enrollmentTokens);
       _readLists(root['telemetryFrames'], _telemetryFrames);
       if (root['backupTimes'] is Map) {
         for (final e in (root['backupTimes'] as Map).entries) {
@@ -504,6 +507,30 @@ class BackendStore {
     return entry['organizationId']?.toString();
   }
 
+  static String createEnrollmentToken(String orgId,
+      {Duration ttl = const Duration(hours: 24)}) {
+    _ensureLoaded();
+    final token = 'wse_${_randomTokenBytes(24)}';
+    _enrollmentTokens[token] = {
+      'organizationId': orgId,
+      'expiresAt': DateTime.now().toUtc().add(ttl).toIso8601String(),
+      'consumed': false,
+    };
+    persist();
+    return token;
+  }
+
+  static String? consumeEnrollmentToken(String token) {
+    _ensureLoaded();
+    final entry = _enrollmentTokens[token.trim()];
+    if (entry == null || entry['consumed'] == true) return null;
+    final expiry = DateTime.tryParse(entry['expiresAt']?.toString() ?? '');
+    if (expiry == null || !expiry.isAfter(DateTime.now().toUtc())) return null;
+    entry['consumed'] = true;
+    persist();
+    return entry['organizationId']?.toString();
+  }
+
   /// Persist after callers mutate a list returned by this store.
   static void persist() {
     _ensureLoaded();
@@ -525,6 +552,7 @@ class BackendStore {
         'platformSessions': _platformSessions
             .map((key, value) => MapEntry(key, value.toIso8601String())),
         'pairingCodes': _pairingCodes,
+        'enrollmentTokens': _enrollmentTokens,
         'commands': _commands,
         'appClients': _appClients,
       }));

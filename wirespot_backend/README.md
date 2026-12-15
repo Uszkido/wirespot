@@ -5,6 +5,18 @@ It provides the mobile/web API contract and an organization-scoped JSON file
 store. The store survives process restarts when its path is on persistent disk.
 Firestore is still recommended before multi-instance hosting.
 
+### Pre-enrollment signing
+
+The authenticated `POST /api/v1/enrollment/issue` endpoint creates an
+organization-scoped, one-time enrollment token and returns a signed payload.
+Configure both `WIRESPOT_ENROLLMENT_SIGNING_SECRET` (at least 32 random
+characters) and `WIRESPOT_PUBLIC_API_URL` in the backend environment. Tokens
+expire after 24 hours, are persisted with the backend store, and cannot be
+redeemed twice. The payload is intended for routers prepared before delivery;
+it does not bypass RouterOS credentials or enable unsafe public management
+ports. A companion or local bootstrap is still required for a factory-reset
+router.
+
 ---
 
 ## Pilot deployment

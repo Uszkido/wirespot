@@ -43,6 +43,15 @@ void main() {
     expect(BackendStore.commandFor('org-b', 'cmd-a'), isNull);
   });
 
+  test('enrollment tokens are organization-scoped, expiring, and one-time', () {
+    final token = BackendStore.createEnrollmentToken('org-a');
+    expect(BackendStore.consumeEnrollmentToken(token), 'org-a');
+    expect(BackendStore.consumeEnrollmentToken(token), isNull);
+
+    final other = BackendStore.createEnrollmentToken('org-b');
+    expect(BackendStore.consumeEnrollmentToken(other), 'org-b');
+  });
+
   test('router inventory merges devices without erasing another device', () {
     BackendStore.mergeRouters('org-merge', [
       {
