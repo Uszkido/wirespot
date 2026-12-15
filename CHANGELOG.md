@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.7
+
+- Fixed combined voucher/member portal forms so RouterOS receives one valid username and password pair.
+
 ## 1.1.6
 
 - Added direct MikroTik captive-portal deployment with an automatic router backup.

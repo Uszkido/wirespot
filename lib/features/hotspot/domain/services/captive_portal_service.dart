@@ -110,7 +110,7 @@ class CaptivePortalService {
     <p class="tagline">${template.tagline}</p>
 
     <form action="$actionUrl" method="post">
-      ${template.showVoucherInput ? '''
+      ${template.showVoucherInput && !template.showMemberInput ? '''
       <div class="form-group">
         <label for="voucher">Voucher Code</label>
         <input type="text" id="voucher" name="$usernameField" placeholder="Enter voucher code (e.g. WS-8A2F)" required>
@@ -118,8 +118,8 @@ class CaptivePortalService {
       ''' : ''}
       ${template.showMemberInput ? '''
       <div class="form-group">
-        <label for="username">Username</label>
-        <input type="text" id="username" name="$usernameField" placeholder="Username" autocomplete="username" required>
+        <label for="username">${template.showVoucherInput ? 'Username or voucher code' : 'Username'}</label>
+        <input type="text" id="username" name="$usernameField" placeholder="${template.showVoucherInput ? 'Username or voucher code' : 'Username'}" autocomplete="username" required>
       </div>
       <div class="form-group">
         <label for="password">Password</label>
