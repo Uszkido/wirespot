@@ -138,4 +138,27 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('adds selected physical ports to a new hotspot bridge', () {
+    final plan = service.generateProvisioningPlan(
+      username: 'wirespot',
+      password: 'securePass123',
+      lanInterface: 'bridge-wirespot',
+      hotspotPorts: 'ether2, ether3, ether4',
+    );
+
+    expect(plan.script, contains('/interface bridge add name=bridge-wirespot'));
+    expect(
+      plan.script,
+      contains(
+        '/interface bridge port add bridge=bridge-wirespot interface="ether2"',
+      ),
+    );
+    expect(
+      plan.script,
+      contains(
+        '/interface bridge port add bridge=bridge-wirespot interface="ether4"',
+      ),
+    );
+  });
 }

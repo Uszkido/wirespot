@@ -8,6 +8,7 @@ class MikroTikScriptGeneratorService {
     required String username,
     required String password,
     String lanInterface = 'bridge',
+    String hotspotPorts = '',
     String hotspotAddress = '10.10.0.1/24',
     String poolRange = '10.10.0.10-10.10.0.254',
     String dnsName = 'wifi.wirespot.local',
@@ -23,6 +24,12 @@ class MikroTikScriptGeneratorService {
   }) {
     _validate(username, password, apiPort);
     final interfaceName = lanInterface.trim();
+    final selectedPorts = hotspotPorts
+        .split(',')
+        .map((port) => port.trim())
+        .where((port) => port.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
     final address = hotspotAddress.trim();
     final range = poolRange.trim();
     final portalDns = dnsName.trim();
@@ -43,6 +50,9 @@ class MikroTikScriptGeneratorService {
     final safeUser = _quote(username);
     final safePassword = _quote(password);
     final safeInterface = _quote(interfaceName);
+    final bridgeCommands = selectedPorts.isEmpty
+        ? ''
+        : ':if ([:len [/interface bridge find name=$safeInterface]] = 0) do={ /interface bridge add name=$safeInterface protocol-mode=rstp }\n${selectedPorts.map((port) => '/interface bridge port add bridge=$safeInterface interface="${_quote(port)}"').join('\n')}\n';
     final safeAddress = _quote(address);
     final safeRange = _quote(range);
     final safeDns = _quote(portalDns);
@@ -87,7 +97,7 @@ class MikroTikScriptGeneratorService {
           description:
               'Adds the LAN address, DHCP pool, and DHCP server only when they are not already present.',
           command:
-              ':if ([:len [/ip address find address="$safeAddress" interface="$safeInterface"]] = 0) do={ /ip address add address=$safeAddress interface="$safeInterface" comment="WireSpot hotspot gateway" }\n:if ([:len [/ip pool find name="wirespot-pool"]] = 0) do={ /ip pool add name="wirespot-pool" ranges=$safeRange }\n:if ([:len [/ip dhcp-server network find address="$safeNetwork"]] = 0) do={ /ip dhcp-server network add address=$safeNetwork gateway=$safeGateway dns-server=$safeGateway comment="WireSpot hotspot network" }\n:if ([:len [/ip dhcp-server find name="wirespot-dhcp"]] = 0) do={ /ip dhcp-server add name="wirespot-dhcp" interface="$safeInterface" address-pool="wirespot-pool" disabled=no comment="WireSpot DHCP" }',
+              '$bridgeCommands:if ([:len [/ip address find address="$safeAddress" interface="$safeInterface"]] = 0) do={ /ip address add address=$safeAddress interface="$safeInterface" comment="WireSpot hotspot gateway" }\n:if ([:len [/ip pool find name="wirespot-pool"]] = 0) do={ /ip pool add name="wirespot-pool" ranges=$safeRange }\n:if ([:len [/ip dhcp-server network find address="$safeNetwork"]] = 0) do={ /ip dhcp-server network add address=$safeNetwork gateway=$safeGateway dns-server=$safeGateway comment="WireSpot hotspot network" }\n:if ([:len [/ip dhcp-server find name="wirespot-dhcp"]] = 0) do={ /ip dhcp-server add name="wirespot-dhcp" interface="$safeInterface" address-pool="wirespot-pool" disabled=no comment="WireSpot DHCP" }',
         ),
         MikroTikProvisioningStep(
           title: 'Create the captive portal service',

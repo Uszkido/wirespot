@@ -1115,6 +1115,9 @@ class _MikroTikProvisioningDialog extends StatefulWidget {
 class _MikroTikProvisioningDialogState
     extends State<_MikroTikProvisioningDialog> {
   final _interfaceController = TextEditingController(text: 'bridge');
+  final _hotspotPortsController = TextEditingController(
+    text: 'ether2,ether3,ether4',
+  );
   final _addressController = TextEditingController(text: '10.10.0.1/24');
   final _poolController = TextEditingController(text: '10.10.0.10-10.10.0.254');
   final _dnsController = TextEditingController(text: 'wifi.wirespot.local');
@@ -1130,6 +1133,7 @@ class _MikroTikProvisioningDialogState
   @override
   void dispose() {
     _interfaceController.dispose();
+    _hotspotPortsController.dispose();
     _addressController.dispose();
     _poolController.dispose();
     _dnsController.dispose();
@@ -1149,6 +1153,7 @@ class _MikroTikProvisioningDialogState
             username: widget.username,
             password: widget.password,
             lanInterface: _interfaceController.text,
+            hotspotPorts: _hotspotPortsController.text,
             hotspotAddress: _addressController.text,
             poolRange: _poolController.text,
             dnsName: _dnsController.text,
@@ -1188,8 +1193,16 @@ class _MikroTikProvisioningDialogState
               TextField(
                 controller: _interfaceController,
                 decoration: const InputDecoration(
-                  labelText: 'LAN interface',
-                  helperText: 'Usually bridge or ether2',
+                  labelText: 'Hotspot bridge name',
+                  helperText: 'Usually bridge or bridge-wirespot',
+                ),
+              ),
+              TextField(
+                controller: _hotspotPortsController,
+                decoration: const InputDecoration(
+                  labelText: 'Hotspot ports',
+                  helperText:
+                      'Comma-separated ports, for example ether2,ether3,ether4. Leave empty if a bridge already exists.',
                 ),
               ),
               TextField(
