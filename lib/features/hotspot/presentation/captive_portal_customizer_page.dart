@@ -1,22 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:file_picker/file_picker.dart';
+import 'dart:convert';
 
+import '../../../core/di/providers.dart';
+import '../../routers/presentation/router_providers.dart';
+import '../../routers/domain/entities/router_entity.dart';
 import '../domain/entities/captive_portal_template.dart';
 import '../domain/services/captive_portal_service.dart';
 
-class CaptivePortalCustomizerPage extends StatefulWidget {
+class CaptivePortalCustomizerPage extends ConsumerStatefulWidget {
   const CaptivePortalCustomizerPage({super.key});
 
   @override
-  State<CaptivePortalCustomizerPage> createState() =>
+  ConsumerState<CaptivePortalCustomizerPage> createState() =>
       _CaptivePortalCustomizerPageState();
 }
 
 class _CaptivePortalCustomizerPageState
-    extends State<CaptivePortalCustomizerPage> {
+    extends ConsumerState<CaptivePortalCustomizerPage> {
   late CaptivePortalTemplate _template;
   final CaptivePortalService _portalService = const CaptivePortalService();
   CaptivePortalVendor _selectedVendor = CaptivePortalVendor.mikrotik;
+  RouterEntity? _selectedRouter;
 
   late TextEditingController _businessNameCtrl;
   late TextEditingController _headlineCtrl;
@@ -60,6 +67,73 @@ class _CaptivePortalCustomizerPageState
     );
   }
 
+  Future<void> _pickLogo() async {
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['png', 'jpg', 'jpeg', 'webp'],
+    );
+    final bytes = await file?.readAsBytes();
+    if (bytes == null || bytes.isEmpty) return;
+    final extension = file?.extension?.toLowerCase() ?? 'png';
+    final mime = extension == 'jpg' || extension == 'jpeg'
+        ? 'image/jpeg'
+        : extension == 'webp'
+        ? 'image/webp'
+        : 'image/png';
+    setState(() {
+      _template = _template.copyWith(
+        logoUrl: 'data:$mime;base64,${base64Encode(bytes)}',
+      );
+    });
+  }
+
+  Future<void> _deployPortal() async {
+    final router = _selectedRouter;
+    if (router == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Select a configured router first.')),
+      );
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Deploy captive portal?'),
+        content: Text(
+          'WireSpot will back up the router and replace its hotspot login page on ${router.name}.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Back up & deploy'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await _portalService.deployToRouter(
+        router: router,
+        connection: ref.read(routerConnectionServiceProvider),
+        template: _template,
+        vendor: _selectedVendor,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Portal deployed to ${router.name}.')),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Portal deployment failed: $error')),
+      );
+    }
+  }
+
   void _applyPreset(String id) {
     final preset = switch (id) {
       'cafe-template' => _template.copyWith(
@@ -72,6 +146,8 @@ class _CaptivePortalCustomizerPageState
         primaryColorHex: '#D97706',
         backgroundColorHex: '#451A03',
         cardColorHex: '#78350F',
+        showVoucherInput: true,
+        showMemberInput: false,
       ),
       'hotel-template' => _template.copyWith(
         id: id,
@@ -83,6 +159,8 @@ class _CaptivePortalCustomizerPageState
         primaryColorHex: '#C9A227',
         backgroundColorHex: '#111827',
         cardColorHex: '#1F2937',
+        showVoucherInput: true,
+        showMemberInput: true,
       ),
       'campus-template' => _template.copyWith(
         id: id,
@@ -95,6 +173,61 @@ class _CaptivePortalCustomizerPageState
         backgroundColorHex: '#F0FDF4',
         cardColorHex: '#FFFFFF',
         textColorHex: '#14532D',
+        showVoucherInput: false,
+        showMemberInput: true,
+      ),
+      'school-template' => _template.copyWith(
+        id: id,
+        name: 'School learning',
+        businessName: 'School Guest Wi‑Fi',
+        welcomeHeadline: 'Welcome to the school network',
+        tagline: 'Students and staff can sign in with their network account.',
+        loginButtonLabel: 'Sign in',
+        primaryColorHex: '#2563EB',
+        backgroundColorHex: '#EFF6FF',
+        cardColorHex: '#FFFFFF',
+        textColorHex: '#1E3A8A',
+        showVoucherInput: false,
+        showMemberInput: true,
+      ),
+      'retail-template' => _template.copyWith(
+        id: id,
+        name: 'Retail welcome',
+        businessName: 'Store Guest Wi‑Fi',
+        welcomeHeadline: 'Connect while you shop',
+        tagline: 'Enter the guest voucher from the checkout desk.',
+        loginButtonLabel: 'Connect now',
+        primaryColorHex: '#EA580C',
+        backgroundColorHex: '#431407',
+        cardColorHex: '#7C2D12',
+        showVoucherInput: true,
+        showMemberInput: false,
+      ),
+      'apartment-template' => _template.copyWith(
+        id: id,
+        name: 'Apartment resident',
+        businessName: 'Residents Wi‑Fi',
+        welcomeHeadline: 'Welcome home',
+        tagline: 'Residents sign in with their assigned account.',
+        loginButtonLabel: 'Sign in',
+        primaryColorHex: '#0D9488',
+        backgroundColorHex: '#042F2E',
+        cardColorHex: '#134E4A',
+        showVoucherInput: false,
+        showMemberInput: true,
+      ),
+      'community-template' => _template.copyWith(
+        id: id,
+        name: 'Community ISP',
+        businessName: 'Community Internet',
+        welcomeHeadline: 'Stay connected',
+        tagline: 'Use your access voucher or subscriber account.',
+        loginButtonLabel: 'Get online',
+        primaryColorHex: '#7C3AED',
+        backgroundColorHex: '#1E1B4B',
+        cardColorHex: '#312E81',
+        showVoucherInput: true,
+        showMemberInput: true,
       ),
       'event-template' => _template.copyWith(
         id: id,
@@ -106,6 +239,8 @@ class _CaptivePortalCustomizerPageState
         primaryColorHex: '#DB2777',
         backgroundColorHex: '#2E1065',
         cardColorHex: '#4C1D95',
+        showVoucherInput: true,
+        showMemberInput: false,
       ),
       _ => _template.copyWith(
         id: 'default-template',
@@ -118,6 +253,8 @@ class _CaptivePortalCustomizerPageState
         backgroundColorHex: '#0F172A',
         cardColorHex: '#1E293B',
         textColorHex: '#F8FAFC',
+        showVoucherInput: true,
+        showMemberInput: true,
       ),
     };
     setState(() {
@@ -132,6 +269,8 @@ class _CaptivePortalCustomizerPageState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final routers =
+        ref.watch(routersProvider).asData?.value ?? const <RouterEntity>[];
 
     final editor = SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -166,6 +305,31 @@ class _CaptivePortalCustomizerPageState
             },
           ),
           const SizedBox(height: 18),
+          DropdownButtonFormField<RouterEntity>(
+            value: routers.contains(_selectedRouter) ? _selectedRouter : null,
+            decoration: const InputDecoration(
+              labelText: 'Deploy to router',
+              helperText:
+                  'The router must already be reachable over LAN, API‑SSL, or WireGuard.',
+              border: OutlineInputBorder(),
+            ),
+            items: routers
+                .map(
+                  (router) =>
+                      DropdownMenuItem(value: router, child: Text(router.name)),
+                )
+                .toList(),
+            onChanged: (router) => setState(() => _selectedRouter = router),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _pickLogo,
+            icon: const Icon(Icons.image_outlined),
+            label: Text(
+              _template.logoUrl.isEmpty ? 'Add logo' : 'Replace logo',
+            ),
+          ),
+          const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             value: _template.id,
             decoration: const InputDecoration(
@@ -190,6 +354,22 @@ class _CaptivePortalCustomizerPageState
               DropdownMenuItem(
                 value: 'campus-template',
                 child: Text('Campus clean'),
+              ),
+              DropdownMenuItem(
+                value: 'school-template',
+                child: Text('School learning'),
+              ),
+              DropdownMenuItem(
+                value: 'retail-template',
+                child: Text('Retail welcome'),
+              ),
+              DropdownMenuItem(
+                value: 'apartment-template',
+                child: Text('Apartment resident'),
+              ),
+              DropdownMenuItem(
+                value: 'community-template',
+                child: Text('Community ISP'),
               ),
               DropdownMenuItem(
                 value: 'event-template',
@@ -257,6 +437,47 @@ class _CaptivePortalCustomizerPageState
           ),
           const SizedBox(height: 18),
           Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  title: const Text('Voucher-only login'),
+                  subtitle: const Text(
+                    'Show one voucher field for guest access.',
+                  ),
+                  value:
+                      _template.showVoucherInput && !_template.showMemberInput,
+                  onChanged: (enabled) {
+                    if (!enabled) return;
+                    setState(() {
+                      _template = _template.copyWith(
+                        showVoucherInput: true,
+                        showMemberInput: false,
+                      );
+                    });
+                  },
+                ),
+                SwitchListTile(
+                  title: const Text('Member username and password'),
+                  subtitle: const Text(
+                    'Allow named customer accounts in addition to vouchers.',
+                  ),
+                  value: _template.showMemberInput,
+                  onChanged: (enabled) {
+                    setState(() {
+                      _template = _template.copyWith(
+                        showMemberInput: enabled,
+                        showVoucherInput: enabled
+                            ? _template.showVoucherInput
+                            : true,
+                      );
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
@@ -270,6 +491,12 @@ class _CaptivePortalCustomizerPageState
             onPressed: _exportHtml,
             icon: const Icon(Icons.download),
             label: const Text('Export Portal HTML Package'),
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: _deployPortal,
+            icon: const Icon(Icons.cloud_upload_outlined),
+            label: const Text('Deploy portal to selected router'),
           ),
         ],
       ),

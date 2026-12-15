@@ -1,4 +1,6 @@
 import '../entities/captive_portal_template.dart';
+import '../../../routers/domain/entities/router_entity.dart';
+import '../../../routers/domain/services/router_connection_service.dart';
 
 enum CaptivePortalVendor { mikrotik, openwrt, ruijie, generic }
 
@@ -23,6 +25,9 @@ class CaptivePortalService {
       CaptivePortalVendor.generic => 'username',
     };
 
+    final logo = template.logoUrl.trim().isEmpty
+        ? ''
+        : '<img class="logo" src="${template.logoUrl}" alt="${template.businessName} logo">';
     return '''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -66,6 +71,7 @@ class CaptivePortalService {
       color: var(--primary);
       margin-bottom: 16px;
     }
+    .logo { display:block; max-width:120px; max-height:64px; margin:0 auto 16px; object-fit:contain; border-radius:10px; }
     h1 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
     p.tagline { font-size: 14px; opacity: 0.8; margin-bottom: 24px; }
     .form-group { margin-bottom: 16px; text-align: left; }
@@ -98,6 +104,7 @@ class CaptivePortalService {
 </head>
 <body>
   <div class="card">
+    $logo
     <div class="badge">${template.businessName}</div>
     <h1>${template.welcomeHeadline}</h1>
     <p class="tagline">${template.tagline}</p>
@@ -107,6 +114,16 @@ class CaptivePortalService {
       <div class="form-group">
         <label for="voucher">Voucher Code</label>
         <input type="text" id="voucher" name="$usernameField" placeholder="Enter voucher code (e.g. WS-8A2F)" required>
+      </div>
+      ''' : ''}
+      ${template.showMemberInput ? '''
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="$usernameField" placeholder="Username" autocomplete="username" required>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="Password" autocomplete="current-password" required>
       </div>
       ''' : ''}
       <button type="submit">${template.loginButtonLabel}</button>
@@ -120,5 +137,66 @@ class CaptivePortalService {
   </div>
 </body>
 </html>''';
+  }
+
+  /// Uploads the generated login page through the already-authenticated
+  /// RouterOS API connection. RouterOS stores hotspot files under `hotspot/`.
+  /// The caller must have selected the router and validated its credentials.
+  Future<void> deployToRouter({
+    required RouterEntity router,
+    required RouterConnectionService connection,
+    required CaptivePortalTemplate template,
+    required CaptivePortalVendor vendor,
+  }) async {
+    if (vendor != CaptivePortalVendor.mikrotik) {
+      throw UnsupportedError(
+        'Direct portal upload is currently supported for MikroTik RouterOS.',
+      );
+    }
+    final html = generateHtml(template, vendor: vendor);
+    if (html.length > 512 * 1024) {
+      throw StateError(
+        'Portal package is larger than the safe RouterOS upload limit.',
+      );
+    }
+    await connection.execute(
+      router,
+      '/system/backup/save',
+      attributes: {'name': 'wirespot-portal-backup'},
+    );
+    final files = await connection.execute(
+      router,
+      '/file/print',
+      queries: ['=name=hotspot/login.html'],
+    );
+    final fileId = files.records.isEmpty ? null : files.records.first['.id'];
+    if (fileId == null || fileId.isEmpty) {
+      await connection.execute(
+        router,
+        '/file/add',
+        attributes: {'name': 'hotspot/login.html', 'contents': html},
+      );
+    } else {
+      await connection.execute(
+        router,
+        '/file/set',
+        attributes: {'.id': fileId, 'contents': html},
+      );
+    }
+    final profiles = await connection.execute(
+      router,
+      '/ip/hotspot/profile/print',
+      queries: ['=name=wirespot-profile'],
+    );
+    final profileId = profiles.records.isEmpty
+        ? null
+        : profiles.records.first['.id'];
+    if (profileId != null && profileId.isNotEmpty) {
+      await connection.execute(
+        router,
+        '/ip/hotspot/profile/set',
+        attributes: {'.id': profileId, 'html-directory': 'hotspot'},
+      );
+    }
   }
 }

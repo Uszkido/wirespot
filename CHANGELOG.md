@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.6
+
+- Added direct MikroTik captive-portal deployment with an automatic router backup.
+- Added logo upload, voucher-only/member-login controls, and eight portal design presets.
+- Added responsive preview and deployment confirmation in the mobile customizer.
+
 ## 1.1.5
 
 - Added responsive portal designs and multi-port MikroTik bridge setup in the mobile wizard.

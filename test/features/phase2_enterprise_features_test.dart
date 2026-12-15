@@ -38,6 +38,21 @@ void main() {
       expect(html, contains('\$authtarget'));
       expect(html, contains('name="tok"'));
     });
+
+    test('renders logo and member fields when enabled', () {
+      const service = CaptivePortalService();
+      final template = CaptivePortalTemplate.defaultTemplate().copyWith(
+        logoUrl: 'data:image/png;base64,abc',
+        showVoucherInput: false,
+        showMemberInput: true,
+      );
+      final html = service.generateHtml(template);
+
+      expect(html, contains('class="logo"'));
+      expect(html, contains('name="username"'));
+      expect(html, contains('name="password"'));
+      expect(html, isNot(contains('Voucher Code')));
+    });
   });
 
   group('TelemetryAnalyticsService', () {
