@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.14
+
+- Added LAN MikroTik discovery directly inside the phone-only setup flow.
+
 ## 1.1.13
 
 - Added a cloud connection guide with local API, WireGuard, and companion-device paths plus one-time companion enrollment codes.

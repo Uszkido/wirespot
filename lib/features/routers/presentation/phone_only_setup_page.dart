@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/di/providers.dart';
 import '../domain/entities/router_entity.dart';
 import '../domain/services/mikrotik_script_generator_service.dart';
 import '../domain/services/phone_only_setup_service.dart';
+import '../domain/entities/router_discovery_result.dart';
+import '../domain/services/router_discovery_service.dart';
 import 'router_providers.dart';
 
 class PhoneOnlySetupPage extends ConsumerStatefulWidget {
@@ -122,6 +125,47 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
+  Future<void> _discoverRouter() async {
+    try {
+      final results = await const RouterDiscoveryService().discover();
+      if (!mounted) return;
+      if (results.isEmpty) {
+        _message('No MikroTik router was found on this local network.');
+        return;
+      }
+      final selected = await showDialog<RouterDiscoveryResult>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Select nearby MikroTik'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: results.length,
+              itemBuilder: (context, index) {
+                final result = results[index];
+                return ListTile(
+                  leading: const Icon(Icons.router_outlined),
+                  title: Text(result.displayName),
+                  subtitle: Text(result.host),
+                  onTap: () => Navigator.pop(dialogContext, result),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      if (!mounted || selected == null) return;
+      // Save credentials and test the router in the normal Add Router flow;
+      // returning here then exposes it in the setup selector.
+      context.push(
+        '/routers/new?host=${Uri.encodeComponent(selected.host)}&name=${Uri.encodeComponent(selected.displayName)}',
+      );
+    } on Object catch (error) {
+      if (mounted) _message('Router discovery failed: $error');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final routers =
@@ -143,6 +187,12 @@ class _PhoneOnlySetupPageState extends ConsumerState<PhoneOnlySetupPage> {
             ),
           ),
           const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _discoverRouter,
+            icon: const Icon(Icons.radar),
+            label: const Text('Discover a MikroTik on this Wi‑Fi'),
+          ),
+          const SizedBox(height: 8),
           DropdownButtonFormField<RouterEntity>(
             value: mikrotiks.contains(_router) ? _router : null,
             decoration: const InputDecoration(
