@@ -11,6 +11,7 @@ coverage/
 work/
 outputs/
 archive/
+tmp/pdfs/rendered*/
 
 # Local backend snapshot data; production storage is configured outside Git.
 .wirespot/
