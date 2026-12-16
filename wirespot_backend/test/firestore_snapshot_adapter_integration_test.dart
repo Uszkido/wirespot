@@ -16,7 +16,7 @@ void main() {
       final adapter = FirestoreSnapshotAdapter(
         projectId: projectId,
         serviceAccountJson: credentials,
-        documentPath: 'wirespot/staging/adapter-test',
+        documentPath: 'wirespot/adapter-test-staging',
       );
       final snapshot = {
         'testMarker':

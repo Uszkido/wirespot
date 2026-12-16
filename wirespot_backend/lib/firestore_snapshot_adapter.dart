@@ -24,7 +24,8 @@ class FirestoreSnapshotAdapter {
   auth.AutoRefreshingAuthClient? _authClient;
 
   static const _scope = 'https://www.googleapis.com/auth/datastore';
-  static const _defaultDocumentPath = 'wirespot/runtime/state';
+  // Firestore paths must alternate collection/document segments.
+  static const _defaultDocumentPath = 'wirespot/state';
 
   Future<Map<String, dynamic>?> load() async {
     final response = await _request('GET');
