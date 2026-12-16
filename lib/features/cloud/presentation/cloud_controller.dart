@@ -341,10 +341,9 @@ class CloudController extends StateNotifier<CloudState> {
     } catch (error) {
       final stale = await _invalidateStaleSession(error);
       state = state.copyWith(
-        errorMessage: () =>
-            stale
-                ? 'Cloud session expired or was revoked. Sign in again to continue.'
-                : 'Could not create router enrollment payload: $error',
+        errorMessage: () => stale
+            ? 'Cloud session expired or was revoked. Sign in again to continue.'
+            : 'Could not create router enrollment payload: $error',
       );
       return null;
     }
@@ -359,9 +358,7 @@ class CloudController extends StateNotifier<CloudState> {
     }
     await _settingsService.clearSession();
     if (!mounted) return true;
-    state = state.copyWith(
-      session: () => null,
-    );
+    state = state.copyWith(session: () => null);
     return true;
   }
 
