@@ -188,8 +188,15 @@ void main() {
 
     expect(find.text('Cloud Sync'), findsOneWidget);
     expect(find.text('Cloud connection'), findsOneWidget);
-    expect(find.text('Cloud session'), findsOneWidget);
     expect(find.text('Test connection'), findsOneWidget);
+    // The page is a lazy list; scroll to the session card before asserting
+    // content that is initially below the viewport.
+    await tester.scrollUntilVisible(
+      find.text('Cloud session'),
+      500,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Cloud session'), findsOneWidget);
   });
 
   testWidgets('viewer cannot mutate the sync queue', (tester) async {

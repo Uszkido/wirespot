@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.20
+
+- Fixed the cloud settings card test for the lazy scrolling layout.
+- Verified the complete Flutter test suite before the release build.
+
 ## 1.1.19
 
 - Production release after Firestore persistence and hosted synchronization verification.
