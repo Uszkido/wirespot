@@ -20,7 +20,11 @@ Future<Response> onRequest(RequestContext context) async {
           statusCode: 410,
           body: {'error': 'Enrollment token is expired or already used.'});
     }
-    return Response.json(body: {'status': 'success', 'organizationId': org});
+    return Response.json(body: {
+      'status': 'success',
+      'organizationId': org,
+      'pairingKey': BackendStore.createPairingCode(org),
+    });
   } catch (_) {
     return Response.json(
         statusCode: 400, body: {'error': 'Invalid enrollment payload.'});

@@ -53,16 +53,36 @@ class CloudApiClient {
     String pairingKey, {
     String? organizationId,
   }) async {
-    final response = await _request(
+    final isPreEnrollment = pairingKey.trim().startsWith('wse_');
+    var response = await _request(
       'POST',
-      'auth/pair',
+      isPreEnrollment ? 'enrollment/redeem' : 'auth/pair',
       data: {
-        'pairingKey': pairingKey,
+        if (isPreEnrollment)
+          'enrollmentToken': pairingKey.trim()
+        else
+          'pairingKey': pairingKey,
         if (organizationId != null && organizationId.trim().isNotEmpty)
           'organizationId': organizationId.trim(),
       },
       requireSession: false,
     );
+    if (isPreEnrollment) {
+      final generatedPairingKey = response.data?['pairingKey'] as String?;
+      if (generatedPairingKey == null || generatedPairingKey.isEmpty) {
+        throw StateError('Enrollment did not return a pairing credential.');
+      }
+      response = await _request(
+        'POST',
+        'auth/pair',
+        data: {
+          'pairingKey': generatedPairingKey,
+          if (organizationId != null && organizationId.trim().isNotEmpty)
+            'organizationId': organizationId.trim(),
+        },
+        requireSession: false,
+      );
+    }
     return response.data ?? {};
   }
 
