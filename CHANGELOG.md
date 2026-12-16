@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.19
+
+- Production release after Firestore persistence and hosted synchronization verification.
+- Includes signed companion enrollment redemption and resilient Render cold-start recovery.
+
 ## 1.1.18
 
 - Connected the signed router pre-enrollment API to the cloud client and settings UI.
