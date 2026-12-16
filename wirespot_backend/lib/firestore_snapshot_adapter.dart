@@ -13,16 +13,18 @@ class FirestoreSnapshotAdapter {
   FirestoreSnapshotAdapter({
     required this.projectId,
     required this.serviceAccountJson,
+    this.documentPath = _defaultDocumentPath,
     http.Client? client,
   }) : _client = client;
 
   final String projectId;
   final String serviceAccountJson;
+  final String documentPath;
   http.Client? _client;
   auth.AutoRefreshingAuthClient? _authClient;
 
   static const _scope = 'https://www.googleapis.com/auth/datastore';
-  static const _documentPath = 'wirespot/runtime/state';
+  static const _defaultDocumentPath = 'wirespot/runtime/state';
 
   Future<Map<String, dynamic>?> load() async {
     final response = await _request('GET');
@@ -55,7 +57,7 @@ class FirestoreSnapshotAdapter {
     final client = await _authorizedClient();
     final uri = Uri.https(
       'firestore.googleapis.com',
-      '/v1/projects/$projectId/databases/(default)/documents/$_documentPath',
+      '/v1/projects/$projectId/databases/(default)/documents/$documentPath',
     );
     return client.send(http.Request(method, uri)..body = body ?? '').then(
           (streamed) => http.Response.fromStream(streamed),
