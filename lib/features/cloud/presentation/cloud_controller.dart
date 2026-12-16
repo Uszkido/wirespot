@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../data/cloud_api_client.dart';
@@ -324,8 +325,11 @@ class CloudController extends StateNotifier<CloudState> {
       final data = await _apiClient.createPairingCode();
       return data['pairingKey'] as String?;
     } catch (error) {
+      final stale = await _invalidateStaleSession(error);
       state = state.copyWith(
-        errorMessage: () => 'Could not create pairing code: $error',
+        errorMessage: () => stale
+            ? 'Cloud session expired or was revoked. Sign in again to continue.'
+            : 'Could not create pairing code: $error',
       );
       return null;
     }
@@ -335,12 +339,30 @@ class CloudController extends StateNotifier<CloudState> {
     try {
       return await _apiClient.issueRouterEnrollment();
     } catch (error) {
+      final stale = await _invalidateStaleSession(error);
       state = state.copyWith(
         errorMessage: () =>
-            'Could not create router enrollment payload: $error',
+            stale
+                ? 'Cloud session expired or was revoked. Sign in again to continue.'
+                : 'Could not create router enrollment payload: $error',
       );
       return null;
     }
+  }
+
+  /// A locally cached session can outlive the server session (for example
+  /// after a Render restart or a token migration).  Never leave the UI
+  /// claiming that cloud access is active after the API has returned 401.
+  Future<bool> _invalidateStaleSession(Object error) async {
+    if (error is! DioException || error.response?.statusCode != 401) {
+      return false;
+    }
+    await _settingsService.clearSession();
+    if (!mounted) return true;
+    state = state.copyWith(
+      session: () => null,
+    );
+    return true;
   }
 
   Future<bool> signUp({

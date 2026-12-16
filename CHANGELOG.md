@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.21
+
+- Detects revoked cloud sessions immediately after a 401 response.
+- Clears stale credentials and guides the operator to sign in again.
+
 ## 1.1.20
 
 - Fixed the cloud settings card test for the lazy scrolling layout.
