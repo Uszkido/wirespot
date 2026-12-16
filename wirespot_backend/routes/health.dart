@@ -8,9 +8,7 @@ Response onRequest(RequestContext context) {
     body: {
       'status': 'ok',
       'timestamp': DateTime.now().toIso8601String(),
-      'database': Platform.environment['WIRESPOT_STORE_PATH'] == null
-          ? 'file-snapshot (default path)'
-          : 'file-snapshot (configured path)',
+      'database': BackendStore.persistenceLabel,
       'productionReady': productionConfigurationReady,
       'productionConfigurationGaps': productionConfigurationGaps,
       'authenticationMode': authenticationModeLabel,

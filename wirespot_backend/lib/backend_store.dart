@@ -38,6 +38,15 @@ class BackendStore {
     return _remoteInitialization ??= _initializeRemote();
   }
 
+  static bool get firestoreEnabled =>
+      Platform.environment['WIRESPOT_FIRESTORE_ENABLED'] == 'true';
+
+  static String get persistenceLabel => firestoreEnabled
+      ? 'firestore (startup hydration + write-through)'
+      : (Platform.environment['WIRESPOT_STORE_PATH'] == null
+          ? 'file-snapshot (default path)'
+          : 'file-snapshot (configured path)');
+
   static Future<void> _initializeRemote() async {
     _ensureLoaded();
     if (Platform.environment['WIRESPOT_FIRESTORE_ENABLED'] != 'true') return;

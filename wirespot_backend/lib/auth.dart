@@ -64,6 +64,17 @@ List<String> get productionConfigurationGaps {
   if ((Platform.environment['WIRESPOT_STORE_PATH'] ?? '').trim().isEmpty) {
     gaps.add('WIRESPOT_STORE_PATH');
   }
+  if (Platform.environment['WIRESPOT_FIRESTORE_ENABLED']?.toLowerCase() ==
+      'true') {
+    if ((Platform.environment['FIREBASE_PROJECT_ID'] ?? '').trim().isEmpty) {
+      gaps.add('FIREBASE_PROJECT_ID');
+    }
+    if ((Platform.environment['FIREBASE_SERVICE_ACCOUNT_JSON'] ?? '')
+        .trim()
+        .isEmpty) {
+      gaps.add('FIREBASE_SERVICE_ACCOUNT_JSON');
+    }
+  }
   return gaps;
 }
 
@@ -80,6 +91,14 @@ List<String> productionConfigurationGapsFor(
   }
   if ((environment['WIRESPOT_STORE_PATH'] ?? '').trim().isEmpty) {
     gaps.add('WIRESPOT_STORE_PATH');
+  }
+  if (environment['WIRESPOT_FIRESTORE_ENABLED']?.toLowerCase() == 'true') {
+    if ((environment['FIREBASE_PROJECT_ID'] ?? '').trim().isEmpty) {
+      gaps.add('FIREBASE_PROJECT_ID');
+    }
+    if ((environment['FIREBASE_SERVICE_ACCOUNT_JSON'] ?? '').trim().isEmpty) {
+      gaps.add('FIREBASE_SERVICE_ACCOUNT_JSON');
+    }
   }
   return gaps;
 }
