@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'firestore_snapshot_adapter.dart';
 
 /// Organization-scoped state with an atomic JSON snapshot for restart-safe
 /// single-instance deployments. Configure WIRESPOT_STORE_PATH to a persistent
@@ -26,6 +28,37 @@ class BackendStore {
   static final _path =
       Platform.environment['WIRESPOT_STORE_PATH'] ?? '.wirespot/store.json';
   static bool _loaded = false;
+  static Future<void>? _remoteInitialization;
+  static FirestoreSnapshotAdapter? _firestore;
+  static Future<void> _remoteWrite = Future<void>.value();
+
+  /// Hydrates the local snapshot from Firestore before the first request when
+  /// explicitly enabled. JSON remains the fallback for local development.
+  static Future<void> initialize() {
+    return _remoteInitialization ??= _initializeRemote();
+  }
+
+  static Future<void> _initializeRemote() async {
+    _ensureLoaded();
+    if (Platform.environment['WIRESPOT_FIRESTORE_ENABLED'] != 'true') return;
+    final projectId = Platform.environment['FIREBASE_PROJECT_ID']?.trim() ?? '';
+    final credentials =
+        Platform.environment['FIREBASE_SERVICE_ACCOUNT_JSON'] ?? '';
+    if (projectId.isEmpty || credentials.trim().isEmpty) {
+      throw StateError(
+          'Firestore is enabled but Firebase credentials are missing.');
+    }
+    final adapter = FirestoreSnapshotAdapter(
+      projectId: projectId,
+      serviceAccountJson: credentials,
+    );
+    final remote = await adapter.load();
+    if (remote != null) {
+      _applySnapshot(remote);
+      persist();
+    }
+    _firestore = adapter;
+  }
 
   /// Clears the in-memory and snapshot state for deterministic unit tests.
   ///
@@ -61,38 +94,42 @@ class BackendStore {
     try {
       final root = jsonDecode(file.readAsStringSync());
       if (root is! Map) return;
-      _readLists(root['vouchers'], _vouchers);
-      _readLists(root['routers'], _routers);
-      _readLists(root['commands'], _commands);
-      _readMaps(root['backups'], _backups);
-      _readMaps(root['entitlements'], _entitlements);
-      _readMaps(root['accounts'], _accounts);
-      _readMaps(root['sessions'], _sessions);
-      if (root['platformSessions'] is Map) {
-        for (final entry in (root['platformSessions'] as Map).entries) {
-          final expiry = DateTime.tryParse(entry.value.toString());
-          if (expiry != null) _platformSessions[entry.key.toString()] = expiry;
-        }
-      }
-      _readLists(root['appClients'], _appClients);
-      _readMaps(root['pairingCodes'], _pairingCodes);
-      _readMaps(root['enrollmentTokens'], _enrollmentTokens);
-      _readLists(root['telemetryFrames'], _telemetryFrames);
-      if (root['backupTimes'] is Map) {
-        for (final e in (root['backupTimes'] as Map).entries) {
-          final value = DateTime.tryParse(e.value.toString());
-          if (value != null) _backupTimes[e.key.toString()] = value;
-        }
-      }
-      if (root['telemetryEvents'] is Map) {
-        for (final e in (root['telemetryEvents'] as Map).entries) {
-          _telemetryEvents[e.key.toString()] = e.value is num
-              ? (e.value as num).toInt()
-              : int.tryParse(e.value.toString()) ?? 0;
-        }
-      }
+      _applySnapshot(Map<String, dynamic>.from(root));
     } on Object {
       // Ignore a corrupt snapshot and allow the service to start cleanly.
+    }
+  }
+
+  static void _applySnapshot(Map<String, dynamic> root) {
+    _readLists(root['vouchers'], _vouchers);
+    _readLists(root['routers'], _routers);
+    _readLists(root['commands'], _commands);
+    _readMaps(root['backups'], _backups);
+    _readMaps(root['entitlements'], _entitlements);
+    _readMaps(root['accounts'], _accounts);
+    _readMaps(root['sessions'], _sessions);
+    if (root['platformSessions'] is Map) {
+      for (final entry in (root['platformSessions'] as Map).entries) {
+        final expiry = DateTime.tryParse(entry.value.toString());
+        if (expiry != null) _platformSessions[entry.key.toString()] = expiry;
+      }
+    }
+    _readLists(root['appClients'], _appClients);
+    _readMaps(root['pairingCodes'], _pairingCodes);
+    _readMaps(root['enrollmentTokens'], _enrollmentTokens);
+    _readLists(root['telemetryFrames'], _telemetryFrames);
+    if (root['backupTimes'] is Map) {
+      for (final e in (root['backupTimes'] as Map).entries) {
+        final value = DateTime.tryParse(e.value.toString());
+        if (value != null) _backupTimes[e.key.toString()] = value;
+      }
+    }
+    if (root['telemetryEvents'] is Map) {
+      for (final e in (root['telemetryEvents'] as Map).entries) {
+        _telemetryEvents[e.key.toString()] = e.value is num
+            ? (e.value as num).toInt()
+            : int.tryParse(e.value.toString()) ?? 0;
+      }
     }
   }
 
@@ -538,7 +575,20 @@ class BackendStore {
       final file = File(_path);
       file.parent.createSync(recursive: true);
       final temp = File('$_path.tmp');
-      temp.writeAsStringSync(jsonEncode({
+      final snapshot = _snapshot();
+      temp.writeAsStringSync(jsonEncode(snapshot));
+      if (_firestore != null) {
+        _remoteWrite = _remoteWrite.then((_) => _firestore!.save(snapshot));
+        unawaited(_remoteWrite.catchError((_) {}));
+      }
+      if (file.existsSync()) file.deleteSync();
+      temp.renameSync(_path);
+    } on Object {
+      // Read-only filesystems continue operating with in-memory state.
+    }
+  }
+
+  static Map<String, dynamic> _snapshot() => {
         'vouchers': _vouchers,
         'routers': _routers,
         'backups': _backups,
@@ -555,11 +605,5 @@ class BackendStore {
         'enrollmentTokens': _enrollmentTokens,
         'commands': _commands,
         'appClients': _appClients,
-      }));
-      if (file.existsSync()) file.deleteSync();
-      temp.renameSync(_path);
-    } on Object {
-      // Read-only filesystems continue operating with in-memory state.
-    }
-  }
+      };
 }

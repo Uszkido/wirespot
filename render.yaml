@@ -22,6 +22,12 @@ services:
         sync: false
       - key: WIRESPOT_STORE_PATH
         sync: false
+      - key: WIRESPOT_FIRESTORE_ENABLED
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
       - key: WIRESPOT_PUBLIC_API_URL
         sync: false
       - key: WIRESPOT_ENROLLMENT_SIGNING_SECRET

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dart_frog/dart_frog.dart';
+import 'package:wirespot_backend/backend_store.dart';
 
 const _defaultOrigins = <String>{
   'https://wirespot.web.app',
@@ -37,6 +38,7 @@ Map<String, Object> _corsHeaders(String? origin) {
 
 Handler middleware(Handler handler) {
   return (context) async {
+    await BackendStore.initialize();
     final origin = context.request.headers['origin'];
     final headers = _corsHeaders(origin);
 

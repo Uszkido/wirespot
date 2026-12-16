@@ -10,6 +10,11 @@ deliberately kept separate from the synchronous JSON store until it passes
 Firestore emulator or staging integration checks; production startup hydration
 and write-through persistence must not be enabled by accident.
 
+After staging verification, enable the adapter with `WIRESPOT_FIRESTORE_ENABLED=true`,
+`FIREBASE_PROJECT_ID`, and `FIREBASE_SERVICE_ACCOUNT_JSON`. The API hydrates
+before serving requests and serializes writes through a single queue; if the
+adapter is disabled, the existing JSON snapshot remains the fallback.
+
 ### Pre-enrollment signing
 
 The authenticated `POST /api/v1/enrollment/issue` endpoint creates an
