@@ -9,6 +9,8 @@ environment:
 dependencies:
   dart_frog: ^1.1.0
   crypto: ^3.0.6
+  googleapis_auth: ^1.6.0
+  http: ^1.2.2
 
 dev_dependencies:
   test: ^1.24.0

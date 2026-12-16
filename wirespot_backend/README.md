@@ -5,6 +5,11 @@ It provides the mobile/web API contract and an organization-scoped JSON file
 store. The store survives process restarts when its path is on persistent disk.
 Firestore is still recommended before multi-instance hosting.
 
+`FirestoreSnapshotAdapter` is included as the first migration layer. It is
+deliberately kept separate from the synchronous JSON store until it passes
+Firestore emulator or staging integration checks; production startup hydration
+and write-through persistence must not be enabled by accident.
+
 ### Pre-enrollment signing
 
 The authenticated `POST /api/v1/enrollment/issue` endpoint creates an
