@@ -1,7 +1,7 @@
 name: wirespot
 description: Secure MikroTik RouterOS hotspot management over WireGuard VPN.
 publish_to: "none"
-version: 1.1.21+56
+version: 1.1.22+57
 
 environment:
   sdk: ">=3.8.0 <4.0.0"

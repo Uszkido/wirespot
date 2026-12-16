@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.22
+
+- Release signed with the recovered WireSpot upload key for in-place updates from 1.1.12.
+
 ## 1.1.21
 
 - Detects revoked cloud sessions immediately after a 401 response.
