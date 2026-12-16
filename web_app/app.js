@@ -287,9 +287,14 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
 
       const targetTab = item.getAttribute('data-tab');
+      const targetElement = document.getElementById(targetTab);
+      if (!targetElement) {
+        showToast('This workspace section is unavailable in the current build.', 'error');
+        return;
+      }
       if (targetTab === 'tab-reports' && !guardWebPermission('financialReports')) return;
       item.classList.add('active');
-      document.getElementById(targetTab).classList.add('active');
+      targetElement.classList.add('active');
 
       const titleMap = {
         'tab-dashboard': 'Dashboard',
@@ -1452,6 +1457,42 @@ document.addEventListener('DOMContentLoaded', () => {
       updateSyncIndicator(false);
       showToast(error.message, 'error');
     }
+  });
+
+  const enrollmentOutput = document.getElementById('router-enrollment-output');
+  const enrollmentActions = document.getElementById('router-enrollment-actions');
+  let routerEnrollmentPackage = '';
+  document.getElementById('btn-create-router-enrollment')?.addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      const packageData = await cloudRequest('api/v1/enrollment/issue', { method: 'POST', body: '{}' });
+      routerEnrollmentPackage = JSON.stringify(packageData, null, 2);
+      if (enrollmentOutput) {
+        enrollmentOutput.hidden = false;
+        enrollmentOutput.value = routerEnrollmentPackage;
+      }
+      if (enrollmentActions) enrollmentActions.style.display = 'flex';
+      showToast('Signed router enrollment package created. Keep it private.', 'success');
+    } catch (error) {
+      showToast(`Enrollment package was not created: ${error.message}`, 'error');
+    } finally {
+      button.disabled = false;
+    }
+  });
+  document.getElementById('btn-copy-router-enrollment')?.addEventListener('click', async () => {
+    if (!routerEnrollmentPackage) return;
+    await navigator.clipboard.writeText(routerEnrollmentPackage);
+    showToast('Enrollment package copied.', 'success');
+  });
+  document.getElementById('btn-download-router-enrollment')?.addEventListener('click', () => {
+    if (!routerEnrollmentPackage) return;
+    const blob = new Blob([routerEnrollmentPackage], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'wirespot-router-enrollment.json';
+    link.click();
+    URL.revokeObjectURL(link.href);
   });
 
   const btnTriggerSync = document.getElementById('btn-trigger-sync');

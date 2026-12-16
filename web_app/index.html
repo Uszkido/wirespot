@@ -399,6 +399,17 @@
               <div class="credential-row"><span>Organization ID</span><code id="cloud-org-display">Sign in to generate</code><button class="btn btn-secondary btn-copy-credential" data-copy-target="cloud-org-display">Copy</button></div>
               <div class="credential-row"><span>Access code</span><code id="cloud-token-display">Sign in to generate</code><button class="btn btn-secondary btn-copy-credential" data-copy-target="cloud-token-display">Copy</button></div>
             </div>
+            <div class="cloud-credentials" style="margin-top:18px;">
+              <div><span class="eyebrow">ROUTER ENROLLMENT</span><strong>Bind a MikroTik without the mobile app</strong></div>
+              <p>Generate a short-lived signed package for a trusted local bootstrap. It does not bypass RouterOS credentials or expose management ports.</p>
+              <button type="button" class="btn btn-secondary" id="btn-create-router-enrollment"><i class="fa-solid fa-file-signature"></i> Create enrollment package</button>
+              <textarea id="router-enrollment-output" class="form-control" rows="5" readonly hidden aria-label="Router enrollment package"></textarea>
+              <div id="router-enrollment-actions" style="display:none; gap:10px; margin-top:10px;">
+                <button type="button" class="btn btn-secondary" id="btn-copy-router-enrollment"><i class="fa-solid fa-copy"></i> Copy package</button>
+                <button type="button" class="btn btn-secondary" id="btn-download-router-enrollment"><i class="fa-solid fa-download"></i> Download JSON</button>
+              </div>
+              <small id="router-enrollment-note" class="form-hint">The generated package is one-time and expires after 24 hours. A local RouterOS bootstrap action is still required.</small>
+            </div>
           </div>
 
           <div class="glass" style="padding: 22px;">
