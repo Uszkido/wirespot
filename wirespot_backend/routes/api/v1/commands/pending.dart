@@ -92,7 +92,12 @@ Future<Response> onRequest(RequestContext context) async {
   return Response.json(
     body: {
       'status': 'success',
-      'commands': BackendStore.commandsFor(organizationId(context)),
+      // Companions must only receive work that has not been acknowledged.
+      // Completed and failed commands remain available to the admin overview
+      // through BackendStore.commandSummaries(), but must never be replayed.
+      'commands': BackendStore.commandsFor(organizationId(context))
+          .where((command) => (command['status'] ?? 'pending') == 'pending')
+          .toList(growable: false),
     },
   );
 }

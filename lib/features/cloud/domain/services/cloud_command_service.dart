@@ -65,7 +65,9 @@ class CloudCommandService {
   Future<List<CloudCommandExecutionResult>> processPendingCommands() async {
     final results = <CloudCommandExecutionResult>[];
     try {
-      final pendingJson = await _apiClient.fetchPendingCommands();
+      final pendingJson = (await _apiClient.fetchPendingCommands())
+          .where((raw) => (raw['status'] ?? 'pending') == 'pending')
+          .toList(growable: false);
       for (final raw in pendingJson) {
         final command = CloudCommand.fromJson(raw);
         final result = await _executeCommand(command);
