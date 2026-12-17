@@ -12,7 +12,7 @@
 ### Testing
 - Android phone for real VPN / Bluetooth / router testing
 - MikroTik RouterOS router with API enabled for full live hotspot operations
-- Ruijie/Reyee, OpenWrt, TP-Link Omada, UniFi, or generic router for planned connector discovery
+- Ruijie/Reyee, OpenWrt, TP-Link Omada, UniFi, or generic router for connector/discovery testing
 
 ### iOS development
 - macOS, Xcode, CocoaPods, and Apple Developer account (see [[FAQ]])
@@ -94,6 +94,12 @@ The web dashboard starts with signup/login. Open **Cloud Sync → Cloud Settings
 enter the deployed WireSpot API base URL, save it, test `/health`, and select
 **Sync Now**. Voucher uploads and router refreshes use the authenticated cloud
 session; the dashboard does not ship with fake router records.
+
+For a remote site, pair a phone or Windows companion and leave it on the site
+LAN or private WireGuard network. Web setup scripts and permitted CLI actions
+are queued in the cloud; the companion claims, executes, and acknowledges each
+command locally. A router still needs one initial local bootstrap and valid
+RouterOS credentials.
 
 ---
 

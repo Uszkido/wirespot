@@ -2,6 +2,9 @@
 
 WireSpot is a hotspot operations tool from [Vexel Innovations](https://vexel-innovations.vercel.app/), developed in collaboration with TechNova Technologies.
 
+**Current release:** 1.1.30+65. Public signed APK and desktop artifacts are
+published through the GitHub Releases page.
+
 The app is intended for hotspot operators, technicians, and small ISPs. It covers router management, hotspot users, vouchers, thermal printing, reports, WireGuard remote access, backup, and licensing.
 
 ---

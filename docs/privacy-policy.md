@@ -52,9 +52,10 @@ MikroTik support sends RouterOS API commands. Examples include:
 WireSpot does not perform hidden router management actions outside the operator
 workflow.
 
-Ruijie/Reyee, OpenWrt, Omada, UniFi, and generic router records can be saved as
-planned connectors. WireSpot does not perform live management actions for those
-brands until their connector is implemented.
+Ruijie/Reyee, OpenWrt, Omada, UniFi, and generic router records can be saved
+with their supported controller, discovery, or guarded system-control actions.
+WireSpot does not perform hotspot, voucher, or portal mutations for those brands
+until a vendor-specific connector is implemented and verified.
 
 ## VPN Data
 

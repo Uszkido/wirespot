@@ -8,10 +8,10 @@
 2. **Choose the router brand:**
    - MikroTik *(full live connector)*
    - Ruijie / Reyee *(cloud connection test)*
-   - OpenWrt *(planned connector)*
-   - TP-Link Omada *(planned connector)*
-   - Ubiquiti UniFi *(planned connector)*
-   - Generic *(planned connector)*
+   - OpenWrt *(authenticated dashboard and guarded reboot)*
+   - TP-Link Omada *(authenticated controller snapshot)*
+   - Ubiquiti UniFi *(authenticated snapshot and guarded reboot)*
+   - Generic *(connection foundation)*
 3. Enter **router name**, **host/IP**, **port**, **username**, and **password**.
    - For Ruijie/Reyee: enter Ruijie Cloud host and access token instead.
 4. Choose **SSL** if the router's API or controller service supports it.
@@ -96,3 +96,12 @@ Organize routers by business, branch, hotel, estate, or site:
 | Local LAN fails | Phone must be on the same network as the router |
 
 See [[Troubleshooting]] for full diagnostics.
+
+## Guided first-time MikroTik setup
+
+Use **Routers > Guided first-time setup** when the router is reachable on the
+local LAN. The wizard can create a named bridge, select multiple hotspot ports,
+separate WAN/PPPoE, configure DHCP/static/PPPoE WAN, create the hotspot pool and
+profile, review RouterOS commands, create a backup, verify each step, and roll
+back supported failures. A factory-reset router still requires one local
+bootstrap; WireSpot never bypasses RouterOS authentication.

@@ -1,5 +1,7 @@
 # WireSpot operator guide
 
+**Current release:** 1.1.30+65
+
 This guide covers installation, router setup, daily hotspot work, cloud sync,
 backups, licensing, and release checks. It is written for an operator who is
 setting up a site for the first time.

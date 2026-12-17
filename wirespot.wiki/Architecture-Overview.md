@@ -83,11 +83,11 @@ Router records store vendor and capability metadata:
 | Vendor | Status |
 |--------|--------|
 | `mikrotik` | ✅ Full live connector (RouterOS API) |
-| `ruijie` | ⚡ Cloud connection test only |
-| `openWrt` | 📋 Planned connector |
-| `tpLinkOmada` | 📋 Planned connector |
-| `ubiquitiUniFi` | 📋 Planned connector |
-| `generic` | 📋 Planned connector |
+| `ruijie` | ⚡ Cloud connection, discovery, and read-only snapshot |
+| `openWrt` | ✅ ubus dashboard snapshot and guarded reboot |
+| `tpLinkOmada` | ✅ Controller site/device snapshot |
+| `ubiquitiUniFi` | ✅ Snapshot and guarded targeted reboot |
+| `generic` | 🔧 Connection/probe foundation |
 
 ### Platform Channels
 

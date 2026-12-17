@@ -17,9 +17,20 @@ the connection returns.
 Protected API requests require `Authorization: Bearer ws_...`. Health and
 authentication routes are public.
 
+## Companion command execution
+
+Pair a phone or Windows companion with the same organization and keep it on the
+router site's LAN or private VPN. The web dashboard queues RouterOS commands;
+the companion claims each pending command, resolves the local router by ID or
+host, executes it sequentially, and acknowledges `running`, `completed`, or
+`failed`. Completed commands are not replayed. A stale 15-minute lease can be
+recovered if a companion crashes. Returning the companion app to the foreground
+triggers an immediate poll.
+
 ## Current backend scope
 
-The lightweight backend supports authentication, router inventory, voucher
-sync, telemetry, backups, and pending commands. Its current store is
-process-local for testing; Firestore persistence and signed production tokens
-are required before multi-instance production hosting.
+The hosted backend supports authentication, router inventory, voucher sync,
+telemetry, backups, and pending commands. Production deployments must use the
+configured persistent store/Firestore adapter and server-owned authentication
+secrets; a healthy `/health` response alone does not prove that a companion is
+authenticated or that a router is online.

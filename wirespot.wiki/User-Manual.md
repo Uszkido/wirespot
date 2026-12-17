@@ -1,5 +1,7 @@
 # 📘 User Manual
 
+**Current release:** 1.1.30+65
+
 WireSpot is an Android hotspot operations app for business Wi-Fi and voucher networks. MikroTik RouterOS is the current full live connector. The app also includes a multi-brand foundation for Ruijie/Reyee, OpenWrt, TP-Link Omada, Ubiquiti UniFi, and generic router integrations.
 
 ---
@@ -52,6 +54,11 @@ For Ruijie/Reyee, see [[Ruijie Cloud Setup]].
 
 See [[Router Setup and Fleet Management]] for detailed configuration and fleet management.
 
+For a new MikroTik on the local LAN, use **Guided first-time setup**. Review
+the generated bridge, WAN, DHCP, hotspot, firewall, and NAT commands before
+applying them. WireSpot creates a backup and verifies supported steps; one
+initial local bootstrap and valid RouterOS credentials are still required.
+
 ---
 
 ## 4. Dashboard
@@ -66,6 +73,15 @@ The dashboard shows the selected router's operating snapshot:
 - Interface summary
 
 Tap the **Online users** card to open active hotspot users for the selected router.
+
+## Cloud companions
+
+Pair a phone or Windows companion with the same organization and keep it on the
+router site's LAN or private WireGuard network. Web dashboard actions are
+queued, executed locally by the companion, and acknowledged in Cloud Sync.
+Completed commands are not replayed, and a stale lease can be recovered after
+a companion crash. Returning the app to the foreground triggers an immediate
+poll.
 
 ---
 

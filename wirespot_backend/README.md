@@ -37,11 +37,12 @@ unnecessary credentials until the device-key exchange is deployed.
 
 ## Pilot deployment
 
-The current API uses an organization-scoped JSON snapshot. Firebase Hosting serves
-the web client, but Firestore is **not** the persistence layer for this backend yet.
-Creating a Firestore project alone will not make API data durable. Use the JSON
-store only for a single-instance pilot, and provide a persistent volume (or replace
-the store with a managed database adapter) before treating the service as production.
+The hosted API hydrates its organization-scoped store from Firestore and writes
+through to the configured persistence adapter. Firebase Hosting serves the web
+client; the API still requires its Firestore service-account configuration and
+persistent production storage. A local JSON snapshot remains useful for tests
+and offline development, but should not be used as the only store for a
+multi-instance deployment.
 
 ---
 

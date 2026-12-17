@@ -2,6 +2,8 @@
 
 ## General
 
+**Current release:** 1.1.30+65
+
 ### What is WireSpot?
 WireSpot is a Flutter Android/iOS app for hotspot operators, technicians, and small ISPs who manage business Wi-Fi and voucher networks. It combines router management, hotspot user control, voucher generation, thermal printing, reporting, WireGuard VPN access, and licensing into one mobile app.
 
@@ -25,10 +27,10 @@ WireSpot is **proprietary software** by Vexel Innovations. The source code is ho
 |-------|--------|
 | MikroTik | ✅ Full live connector |
 | Ruijie / Reyee | ⚡ Cloud connection test |
-| OpenWrt | ✅ Read-only ubus dashboard snapshot |
-| TP-Link Omada | 📋 Planned |
-| Ubiquiti UniFi | 📋 Planned |
-| Generic | 📋 Planned |
+| OpenWrt | ✅ Read-only ubus dashboard snapshot and guarded reboot |
+| TP-Link Omada | ✅ Authenticated controller snapshot |
+| Ubiquiti UniFi | ✅ Authenticated snapshot and guarded reboot |
+| Generic | 🔧 Connection foundation |
 
 ### Do I need to enable anything on my MikroTik?
 Yes — enable the **RouterOS API service** on the router. See [[Router Setup and Fleet Management]].
@@ -45,6 +47,12 @@ For remote routers, **yes**. WireSpot is designed around WireGuard-first access 
 
 ### What VPN protocols are supported?
 WireSpot has built-in support for **WireGuard** with config file import and QR scan. It also supports labeling routers as using **MikroTik Back To Home**, **ZeroTier**, **Public API-SSL**, or **Custom/Advanced** access modes.
+
+### Can a Windows PC act as a companion device?
+Yes. Pair the Windows companion with an activated phone or the same cloud
+organization. Keep it on the router site's LAN or private VPN so it can execute
+queued RouterOS commands. A factory-reset router still needs one local
+bootstrap and valid RouterOS credentials.
 
 ---
 
@@ -67,7 +75,9 @@ Yes — see [[Professional Co-branding]] for setting up your business identity.
 Not yet. WireSpot is built with Flutter, so iOS is technically possible. The iOS platform folder, native channels, and App Store work are on the roadmap. See [iOS Roadmap](https://github.com/Uszkido/wirespot/blob/main/docs/ios-roadmap.md).
 
 ### Is WireSpot on the Play Store?
-Not yet. Play Store release preparation is underway, including release signing, privacy policy, and billing integration. See [Play Store Release Guide](https://github.com/Uszkido/wirespot/blob/main/docs/play-store-release.md).
+The public signed APK and desktop artifacts are published through GitHub
+Releases. Play Store distribution still requires the final Google Play listing,
+billing, and store review process. See [Play Store Release Guide](https://github.com/Uszkido/wirespot/blob/main/docs/play-store-release.md).
 
 ### What languages are supported?
 English, French, and Hausa labels are available in **Settings** → **Language**.

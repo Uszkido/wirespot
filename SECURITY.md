@@ -8,7 +8,7 @@ operator business data. Treat security issues with care.
 
 | Version | Status |
 | --- | --- |
-| `0.1.x` | Active development and field testing |
+| `1.1.x` | Current field-testing and release line |
 | Older private builds | Best-effort support only |
 
 ## Report A Vulnerability

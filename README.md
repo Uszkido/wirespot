@@ -31,16 +31,16 @@ routers.
 
 | Item | Status |
 | --- | --- |
-| Current version | `1.1.1+36` |
+| Current version | `1.1.30+65` |
 | Android debug APK | Builds successfully |
 | Windows desktop | Windows runner added; CI produces a portable `windows-x64` artifact |
 | Linux desktop | Linux runner added; CI produces a portable `linux-x64` bundle |
 | iOS | iOS target added; CI produces an unsigned release app (Apple signing required for devices/TestFlight) |
 | Static analysis | Passing (0 issues) |
-| Tests | 146 passing |
+| Tests | Full Flutter and backend suites passing in CI |
 | Multi-Vendor Connectors | MikroTik hotspot/voucher connector; OpenWrt interface/reboot support; UniFi site/device snapshots and guarded reboot; authenticated dashboard snapshots for Ruijie and Omada; generic connection probe |
 | Web Dashboard | Static dashboard with account, router, voucher, report, and cloud-sync views (`web_app/`) |
-| Latest APK output | `build\app\outputs\flutter-apk\app-release.apk` (release build; signing depends on `android/key.properties`) |
+| Latest APK output | Public GitHub Release `v1.1.30` and CI artifact `WireSpot-<tag>.apk` |
 | Latest pushed commit | See GitHub `main` |
 
 ## What WireSpot does
@@ -105,8 +105,9 @@ WireSpot brings the routine work into one operator workflow:
   through the Android share sheet.
 - **Backup and restore**: JSON backup preview and restore for supported
   settings and printer profiles.
-- **Production direction**: Play Store release prep, privacy policy draft,
-  payment/licensing plan, and workstation transfer guide are included.
+- **Release operations**: Public signed GitHub releases, Firebase Hosting
+  deployment, cloud companion execution, privacy policy, payment/licensing
+  plan, and workstation transfer guidance are included.
 
 ## Screens and Modules
 
@@ -231,7 +232,8 @@ real iPhone before release.
    router management.
 6. Test the RouterOS API connection for MikroTik routers. For Ruijie/Reyee,
    enter the Ruijie Cloud host and a vendor-issued access token, then test the
-   cloud connection. Other brands remain planned connectors.
+   cloud connection. OpenWrt, Omada, and UniFi provide guarded controller/API
+   reads; vendor hotspot mutations remain capability-gated.
 7. Configure Settings:
    - language and currency
    - license
@@ -291,8 +293,9 @@ artifact. The workflow's lifetime option produces the offline device-bound key;
 monthly and yearly plans must be issued by the authenticated cloud billing
 service so they can expire and be revoked safely.
 
-Play Billing/server validation is planned for production release and documented
-in [docs/payment-and-licensing.md](docs/payment-and-licensing.md).
+Play Billing/server validation is documented as the production billing path in
+[docs/payment-and-licensing.md](docs/payment-and-licensing.md); local device
+licenses remain suitable for controlled field testing.
 
 ## Professional Co-branding
 

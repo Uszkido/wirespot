@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.30+65 - 2026-12-17
+
+- Published the updated operator and user manuals with cloud-companion setup,
+  command recovery, VPN guidance, captive-portal limitations, and update
+  recovery instructions.
+- Added router-host fallback data to web-queued reboot, CLI, hotspot-user,
+  profile, and setup commands so companions can resolve their local router ID.
+- Prevented acknowledged commands from replaying and added a short claim lease
+  for multiple paired companions.
+- Triggered an immediate cloud poll when a companion app returns to the
+  foreground.
+- Clarified and guarded unsupported direct OpenWrt/Ruijie portal deployment.
+
 ## 1.1.22
 
 - Release signed with the recovered WireSpot upload key for in-place updates from 1.1.12.
