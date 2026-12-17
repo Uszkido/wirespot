@@ -63,8 +63,9 @@ void main() {
     expect(results.first.commandId, 'cmd-1');
     expect(results.first.success, true);
     expect(routerConnService.executedCommands, ['/system/reboot']);
-    expect(apiClient.acknowledgedCommands.single['commandId'], 'cmd-1');
-    expect(apiClient.acknowledgedCommands.single['status'], 'completed');
+    expect(apiClient.acknowledgedCommands.first['status'], 'running');
+    expect(apiClient.acknowledgedCommands.last['commandId'], 'cmd-1');
+    expect(apiClient.acknowledgedCommands.last['status'], 'completed');
   });
 
   test('CloudCommandService executes queued router commands', () async {
@@ -97,7 +98,7 @@ void main() {
 
     expect(results.single.success, isTrue);
     expect(routerConnection.executedCommands, ['/system/identity/print']);
-    expect(apiClient.acknowledgedCommands.single['status'], 'completed');
+    expect(apiClient.acknowledgedCommands.last['status'], 'completed');
   });
 
   test('CloudCommandService processes kick session command', () async {

@@ -70,6 +70,13 @@ class CloudCommandService {
           .toList(growable: false);
       for (final raw in pendingJson) {
         final command = CloudCommand.fromJson(raw);
+        // Claim the command before making router changes. The backend keeps
+        // this short lease so a second companion cannot execute the same
+        // command concurrently; a stale lease is eligible for recovery.
+        await _apiClient.acknowledgeCommand(
+          commandId: command.id,
+          status: 'running',
+        );
         final result = await _executeCommand(command);
         results.add(result);
 

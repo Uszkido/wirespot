@@ -96,8 +96,20 @@ Future<Response> onRequest(RequestContext context) async {
       // Completed and failed commands remain available to the admin overview
       // through BackendStore.commandSummaries(), but must never be replayed.
       'commands': BackendStore.commandsFor(organizationId(context))
-          .where((command) => (command['status'] ?? 'pending') == 'pending')
+          .where(_isAvailableForClaim)
           .toList(growable: false),
     },
   );
+}
+
+bool _isAvailableForClaim(Map<String, dynamic> command) {
+  final status = (command['status'] ?? 'pending').toString();
+  if (status == 'pending') return true;
+  if (status != 'running') return false;
+
+  // A crashed companion must not strand a command forever. Running commands
+  // are reclaimable after a conservative fifteen-minute lease.
+  final claimedAt = DateTime.tryParse(command['executedAt']?.toString() ?? '');
+  if (claimedAt == null) return true;
+  return DateTime.now().toUtc().difference(claimedAt).inMinutes >= 15;
 }
