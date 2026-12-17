@@ -1,5 +1,7 @@
 # WireSpot User Manual
 
+**Current release:** 1.1.30+65
+
 WireSpot is an Android hotspot operations app for business Wi-Fi and voucher
 networks. MikroTik RouterOS is the current full live connector. The app now has
 a multi-brand foundation for Ruijie/Reyee, OpenWrt, TP-Link Omada, Ubiquiti
@@ -97,6 +99,20 @@ For local mode:
 
 Do not use local mode for public internet access. It is intended for same-site management only.
 
+## 4.1 Guided phone-only MikroTik setup
+
+For a new MikroTik that is reachable on the local network, use **Routers >
+Guided first-time setup**. The wizard can create a named bridge, select several
+hotspot ports, keep the WAN/PPPoE port separate, configure DHCP/static/PPPoE
+WAN settings, assign a bridge address and pool, add NAT/firewall rules, create
+a hotspot profile, and prepare the first hotspot user.
+
+Before applying the plan, review the generated RouterOS commands. WireSpot
+creates a router backup, executes the steps in order, verifies the router after
+each step, and rolls back when a supported step fails. A factory-reset router
+still needs one initial local connection and valid RouterOS credentials; the
+wizard cannot bypass RouterOS security.
+
 ## 5. Remote Access Methods
 
 WireSpot supports multiple remote access modes for MikroTik management:
@@ -131,6 +147,10 @@ The dashboard shows the selected router's operating snapshot:
 - Vexel Innovations support and TechNova collaboration details
 
 If no router is configured, add a router before expecting live metrics.
+
+The dashboard can show locally cached values while a router or cloud path is
+offline. A green live indicator requires a recent connector snapshot; it is not
+set merely because the API health endpoint responds.
 
 Tap the **Online users** dashboard card to open the active hotspot user view
 for the selected router.
@@ -267,6 +287,46 @@ the app reports that permission was required.
 If the Android permission dialog does not appear, open Settings > Permission
 readiness and request VPN consent from there.
 
+WireSpot stores multiple named VPN profiles and lets you edit, select, import,
+export, and delete them. Android and iOS normally allow only one full-device
+VPN tunnel to be active at a time; use one tunnel with multiple peers when a
+single management path must reach several router sites.
+
+### Back To Home
+
+On supported MikroTik hardware, create the Back To Home invitation or peer in
+the MikroTik workflow, accept it on the phone, and add the router using the
+private address reachable through that tunnel. Keep RouterOS API/API-SSL
+restricted to the Back To Home or WireGuard interface.
+
+## 12.1 Cloud Sync and companion devices
+
+Cloud Sync shares one organization workspace between the mobile app, web
+dashboard, and companion devices.
+
+1. Sign in to the hosted dashboard and confirm the organization ID.
+2. Open Cloud Sync on the activated phone and sign in or pair with the one-time
+   code.
+3. To use Windows as a companion, generate a Windows companion code on the
+   activated phone and pair the Windows app with the same organization.
+4. Keep the companion on the router site's LAN or private WireGuard network.
+5. From the web dashboard, apply a router setup or send a permitted command.
+6. The cloud queue records the command as pending; the companion claims it,
+   executes it locally over RouterOS, and reports running, completed, or failed.
+7. Keep the companion running until the queue is clear and verify the router
+   identity and result.
+
+Only authenticated, organization-scoped commands are delivered. A short lease
+prevents two paired companions from executing the same command at once, and a
+stale lease can be recovered after a companion crash. Cloud pairing does not
+remove the need for a valid RouterOS account.
+
+If the dashboard shows a queued action but nothing happens, confirm the
+companion is paired, the router is saved on that companion with the same private
+host address, and Test connection succeeds locally. Returning the app from the
+background triggers an immediate sync; otherwise the foreground poll runs
+approximately once per minute.
+
 ## 13. Licensing
 
 WireSpot includes a 7-day full-access trial. After the trial, the app requires
@@ -310,3 +370,36 @@ reuse it.
 - Rotate credentials if a device is lost.
 - Back up settings and voucher history regularly.
 - Test voucher generation on a non-critical router before live deployment.
+
+## 16. Captive portals
+
+The Captive Portal Customizer provides Café, Hotel, School, Retail,
+Apartment/Estate, Event, and Community ISP style templates, live responsive
+preview, logo upload, voucher/member fields, and HTML package export.
+
+Direct upload through the app is currently available for MikroTik RouterOS.
+For OpenWrt, export the package and install it through the configured LuCI/SSH
+portal package (such as NoDogSplash or CoovaChilli). For Ruijie/Reyee, export
+the package and import it through the Ruijie Cloud controller. The app disables
+unsupported direct-upload actions rather than pretending that a vendor upload
+succeeded.
+
+## 17. Updates and data recovery
+
+Use **About > Software updates** to check the latest signed release. Android
+requires the same package ID, signing key, and a higher version code for an
+in-place update. Keep the signed APK source and keystore protected.
+
+VPN profiles, activation state, router settings, and workspace data are stored
+locally and included in the app backup flow where supported. Export a JSON
+backup before uninstalling. Reinstalling can restore data from that backup, but
+Android secure-storage migrations or a lost device may require signing in and
+pairing again.
+
+## 18. Web dashboard action status
+
+Router reboot, CLI, hotspot-user, profile, and guided setup actions are queued
+for a paired companion when cloud access is configured. Local workspace edits
+may be saved immediately and synchronized later. A success toast means the
+operation was accepted or queued; it does not mean the router has already
+executed it. Confirm completion in Cloud Sync and the command history.
