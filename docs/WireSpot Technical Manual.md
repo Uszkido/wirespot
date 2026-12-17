@@ -2,7 +2,7 @@
 
 **Product:** WireSpot hotspot operations platform  
 **Publisher:** Vexel Innovations, in collaboration with TechNova Technologies  
-**Release:** 1.1.1+36
+**Release:** 1.1.27+62
 **Audience:** hotspot operators, field technicians, small ISPs, hotels, estates, and support teams
 
 ## 1. What WireSpot is
@@ -110,6 +110,21 @@ The web and mobile clients must use the same organization ID. A successful
 `/health` request only proves that the API is reachable; it does not prove that
 the account is authenticated or that a router is online.
 
+### Companion execution
+
+When the router is at another site, leave a paired phone or Windows companion
+on the site's LAN or private VPN. The web dashboard queues an organization-
+scoped RouterOS script. During its normal cloud sync the companion claims the
+job, executes each command in order through the local RouterOS connection, and
+acknowledges `running`, `completed`, or `failed`. A fifteen-minute lease allows
+another paired companion to recover a job if the first device crashes. Keep the
+companion online until the queue is clear.
+
+The signed enrollment package creates a one-time cloud enrollment credential;
+it does not bypass RouterOS authentication or configure a factory-reset router
+without an initial local action. For a new router, perform the first bootstrap
+on the LAN, then use the companion for remote operation.
+
 ### Production backend note
 
 The hosted reference service currently reports development-token mode until its
@@ -172,8 +187,8 @@ command before confirming. Keep tokens, pairing codes, and credentials private.
 | Vendor | Current support |
 | --- | --- |
 | MikroTik RouterOS | Live connection, snapshots, hotspot/voucher operations, and command execution |
-| Ruijie / Reyee | Authenticated Ruijie Cloud connection, device discovery, and read-only dashboard snapshot |
-| OpenWrt | Authenticated ubus dashboard snapshot, interface inspection, and guarded system reboot; hotspot/voucher mutations pending |
+| Ruijie / Reyee | Authenticated Ruijie Cloud connection, device discovery, and read-only dashboard snapshot; direct portal upload remains controller-managed |
+| OpenWrt | Authenticated ubus dashboard snapshot, interface inspection, and guarded system reboot; direct portal upload and hotspot/voucher mutations pending |
 | TP-Link Omada | Authenticated controller site/device reads and read-only dashboard snapshot; mutations pending |
 | Ubiquiti UniFi | Authenticated Network Integration API site/device snapshot and guarded targeted reboot; site/device IDs are required |
 | Generic | Connection/probe foundation only |
@@ -218,6 +233,12 @@ older APK cached on the phone.
 **Cloud sync appears empty.** Check that both devices use the same organization
 ID and account, then run Sync now. Inspect pending operations and the last sync
 time before retrying.
+
+**A queued setup is not executing.** Confirm the companion is paired, the router
+is saved on that companion with the same private host address used by the web
+wizard, and the companion can test the router locally. Leave the app running
+until the command changes from pending to completed. A failed command is kept in
+the cloud history for review and can be retried after restoring the backup.
 
 **Router ping fails.** Ping tests the management path, not just internet access.
 Confirm the tunnel is connected, the host/port is reachable from that tunnel,

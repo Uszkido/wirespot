@@ -98,7 +98,7 @@ def parse_md(text):
             i += 1; continue
         if line.startswith('# '):
             if first_h1:
-                story += [Spacer(1, 42*mm), Paragraph(inline(line[2:]), styles['CoverTitle']), Spacer(1, 4*mm), Paragraph('Technical manual for operators, technicians, and support teams', styles['CoverSub']), Spacer(1, 9*mm), Paragraph('Vexel Innovations  |  in collaboration with TechNova Technologies', styles['CoverSub']), Spacer(1, 8*mm), Paragraph('Release 1.1.1+36  |  December 2026', styles['CoverSub']), PageBreak()]
+                story += [Spacer(1, 42*mm), Paragraph(inline(line[2:]), styles['CoverTitle']), Spacer(1, 4*mm), Paragraph('Technical manual for operators, technicians, and support teams', styles['CoverSub']), Spacer(1, 9*mm), Paragraph('Vexel Innovations  |  in collaboration with TechNova Technologies', styles['CoverSub']), Spacer(1, 8*mm), Paragraph('Release 1.1.27+62  |  December 2026', styles['CoverSub']), PageBreak()]
                 first_h1 = False
             else: story.append(Paragraph(inline(line[2:]), styles['H1x']))
             i += 1; continue
