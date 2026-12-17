@@ -421,7 +421,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
           const result = await cloudRequest('api/v1/commands/pending', {
             method: 'POST',
-            body: JSON.stringify({ targetResourceId: router.id || router.ip, type: 'remote_reboot' })
+            body: JSON.stringify({ targetResourceId: router.id || router.ip, type: 'remote_reboot', params: { host: router.ip, port: router.port } })
           });
           state.events.unshift({ time: new Date().toTimeString().substring(0, 8), source: 'CommandQueue', desc: `Reboot queued for ${rName} (${result.id})`, status: 'info' });
           saveState(); renderEvents();
@@ -1632,7 +1632,7 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify({
           targetResourceId: router.id || router.ip,
           type: 'router_command',
-          params: { command: '/ip/hotspot/user/add', attributes: { name: username, profile } }
+          params: { command: '/ip/hotspot/user/add', host: router.ip, port: router.port, attributes: { name: username, profile } }
         })
       });
       state.hotspotUsers.push({ username, profile, uptimeLimit: 'Unlimited', dataLimit: 'Unlimited', bytesIn: '0 B', bytesOut: '0 B', syncStatus: 'queued', commandId: result.id });
@@ -1660,7 +1660,7 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify({
           targetResourceId: router.id || router.ip,
           type: 'router_command',
-          params: { command: '/ip/hotspot/user/profile/add', attributes: { name } }
+          params: { command: '/ip/hotspot/user/profile/add', host: router.ip, port: router.port, attributes: { name } }
         })
       });
       state.userProfiles.push({ name, downSpeed: '5 Mbps', upSpeed: '2 Mbps', sharedUsers: 1, timeout: '60m', syncStatus: 'queued', commandId: result.id });
@@ -1686,7 +1686,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const result = await cloudRequest('api/v1/commands/pending', {
         method: 'POST',
-        body: JSON.stringify({ targetResourceId: router.id || router.ip, type: 'router_command', params: { command } })
+        body: JSON.stringify({ targetResourceId: router.id || router.ip, type: 'router_command', params: { command, host: router.ip, port: router.port } })
       });
       output.textContent += `\n[operator] > ${command}\nQueued as ${result.id}; awaiting mobile agent.`;
       input.value = '';
