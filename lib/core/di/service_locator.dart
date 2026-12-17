@@ -13,6 +13,7 @@ import '../../features/cloud/data/cloud_sync_local_repository.dart';
 import '../../features/cloud/domain/repositories/cloud_workspace_repository.dart';
 import '../../features/cloud/domain/repositories/cloud_sync_repository.dart';
 import '../../features/cloud/domain/services/cloud_backup_service.dart';
+import '../../features/cloud/domain/services/cloud_command_service.dart';
 import '../../features/cloud/domain/services/cloud_settings_service.dart';
 import '../../features/cloud/domain/services/cloud_sync_service.dart';
 import '../../features/cloud/domain/services/cloud_telemetry_service.dart';
@@ -150,6 +151,15 @@ Future<void> configureDependencies() async {
       () => CloudSyncService(
         repository: sl<CloudSyncRepository>(),
         apiClient: sl<CloudApiClient>(),
+      ),
+    )
+    ..registerLazySingleton<CloudCommandService>(
+      () => CloudCommandService(
+        apiClient: sl<CloudApiClient>(),
+        routerRepository: sl<RouterRepository>(),
+        routerConnectionService: sl<RouterConnectionService>(),
+        hotspotService: sl<HotspotService>(),
+        cloudSyncService: sl<CloudSyncService>(),
       ),
     )
     ..registerLazySingleton<CloudTelemetryService>(

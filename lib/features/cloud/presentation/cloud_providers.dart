@@ -9,6 +9,7 @@ final cloudControllerProvider =
         settingsService: ref.watch(cloudSettingsServiceProvider),
         syncRepository: ref.watch(cloudSyncRepositoryProvider),
         syncService: ref.watch(cloudSyncServiceProvider),
+        commandService: ref.watch(cloudCommandServiceProvider),
         apiClient: ref.watch(cloudApiClientProvider),
         backupService: ref.watch(cloudBackupServiceProvider),
         telemetryService: ref.watch(cloudTelemetryServiceProvider),

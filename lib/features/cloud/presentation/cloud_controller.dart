@@ -12,6 +12,7 @@ import '../domain/repositories/cloud_sync_repository.dart';
 import '../domain/services/cloud_settings_service.dart';
 import '../domain/services/cloud_sync_service.dart';
 import '../domain/services/cloud_backup_service.dart';
+import '../domain/services/cloud_command_service.dart';
 import '../domain/services/cloud_telemetry_service.dart';
 
 class CloudState {
@@ -71,12 +72,14 @@ class CloudController extends StateNotifier<CloudState> {
     required CloudSettingsService settingsService,
     required CloudSyncRepository syncRepository,
     required CloudSyncService syncService,
+    CloudCommandService? commandService,
     required CloudApiClient apiClient,
     CloudBackupService? backupService,
     CloudTelemetryService? telemetryService,
   }) : _settingsService = settingsService,
        _syncRepository = syncRepository,
        _syncService = syncService,
+       _commandService = commandService,
        _apiClient = apiClient,
        _backupService = backupService,
        _telemetryService = telemetryService,
@@ -92,6 +95,7 @@ class CloudController extends StateNotifier<CloudState> {
   final CloudSettingsService _settingsService;
   final CloudSyncRepository _syncRepository;
   final CloudSyncService _syncService;
+  final CloudCommandService? _commandService;
   final CloudApiClient _apiClient;
   final CloudBackupService? _backupService;
   final CloudTelemetryService? _telemetryService;
@@ -447,6 +451,7 @@ class CloudController extends StateNotifier<CloudState> {
       successMessage: () => null,
     );
     try {
+      await _commandService?.processPendingCommands();
       final synchronized = await _syncService.syncPending();
       final bidirectional = await _backupService?.syncBidirectional() ?? false;
       final pending = await _syncRepository.pendingOperations();

@@ -5,6 +5,7 @@ import '../../features/authentication/domain/services/biometric_auth_service.dar
 import '../../features/cloud/data/cloud_api_client.dart';
 import '../../features/cloud/domain/repositories/cloud_sync_repository.dart';
 import '../../features/cloud/domain/services/cloud_backup_service.dart';
+import '../../features/cloud/domain/services/cloud_command_service.dart';
 import '../../features/cloud/domain/services/cloud_settings_service.dart';
 import '../../features/cloud/domain/services/cloud_sync_service.dart';
 import '../../features/cloud/domain/services/cloud_telemetry_service.dart';
@@ -71,6 +72,10 @@ final cloudSyncRepositoryProvider = Provider<CloudSyncRepository>(
 
 final cloudSyncServiceProvider = Provider<CloudSyncService>(
   (ref) => sl<CloudSyncService>(),
+);
+
+final cloudCommandServiceProvider = Provider<CloudCommandService>(
+  (ref) => sl<CloudCommandService>(),
 );
 
 final cloudTelemetryServiceProvider = Provider<CloudTelemetryService>(
