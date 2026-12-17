@@ -945,8 +945,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!guardWebPermission('routerManagement')) return;
     const vendor = document.getElementById('wiz-router-vendor').selectedOptions[0].text;
     const host = document.getElementById('wiz-router-host').value.trim();
+    const port = Number(document.getElementById('wiz-router-port').value) || 8728;
     const script = document.getElementById('wiz-script-preview')?.value || '';
-    const router = { id: `router_${host.replace(/[^a-z0-9]+/gi, '_')}`, name: `${vendor.split(' / ')[0]}-${host}`, vendor, ip: host, port: Number(document.getElementById('wiz-router-port').value) || 8728, status: 'configured', users: 0, hotspotProfile: document.getElementById('wiz-package-name').value.trim(), wanMode: document.getElementById('wiz-wan-mode')?.value || 'none', bridgeName: document.getElementById('wiz-bridge-name')?.value.trim() || '', bridgePorts: [...document.querySelectorAll('#wiz-bridge-ports input:checked')].map(input => input.value), setupCommands: script };
+    const router = { id: `router_${host.replace(/[^a-z0-9]+/gi, '_')}`, name: `${vendor.split(' / ')[0]}-${host}`, vendor, ip: host, port, status: 'configured', users: 0, hotspotProfile: document.getElementById('wiz-package-name').value.trim(), wanMode: document.getElementById('wiz-wan-mode')?.value || 'none', bridgeName: document.getElementById('wiz-bridge-name')?.value.trim() || '', bridgePorts: [...document.querySelectorAll('#wiz-bridge-ports input:checked')].map(input => input.value), setupCommands: script };
     const existing = state.routers.findIndex(item => item.ip === host);
     if (existing >= 0) state.routers[existing] = { ...state.routers[existing], ...router };
     else state.routers.push(router);
@@ -958,7 +959,7 @@ document.addEventListener('DOMContentLoaded', () => {
         await syncRouterInventory();
         if (vendor.toLowerCase().includes('mikrotik') && script) {
           const commands = script.split('\n').map(command => command.trim()).filter(command => command && !command.startsWith('#'));
-          const result = await cloudRequest('api/v1/commands/pending', { method: 'POST', body: JSON.stringify({ targetResourceId: router.id || host, type: 'router_script', params: { commands, source: 'setup_wizard' } }) });
+          const result = await cloudRequest('api/v1/commands/pending', { method: 'POST', body: JSON.stringify({ targetResourceId: router.id || host, type: 'router_script', params: { commands, host, port, source: 'setup_wizard' } }) });
           state.events.unshift({ time: new Date().toTimeString().substring(0, 8), source: 'SetupWizard', desc: `Queued bridge, WAN, DHCP, and hotspot configuration (${result.id})`, status: 'info' });
           saveState(); renderEvents();
           showToast('Router saved and the setup plan was queued for the mobile agent.', 'success');

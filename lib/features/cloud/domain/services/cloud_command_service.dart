@@ -41,6 +41,27 @@ class CloudCommandService {
   final HotspotService _hotspotService;
   final CloudSyncService _cloudSyncService;
 
+  Future<RouterEntity> _resolveRouter(CloudCommand command) async {
+    final routerId = command.targetResourceId;
+    if (routerId != null && routerId.isNotEmpty) {
+      final byId = await _routerRepository.getRouter(routerId);
+      if (byId != null) return byId;
+    }
+
+    // Web-created commands may use a cloud-side router id while the
+    // companion has a locally generated id. Resolve those commands by the
+    // stable management host included in the command parameters.
+    final rawHost = command.params['host'] ?? command.params['ip'];
+    final host = rawHost is String ? rawHost.trim() : '';
+    if (host.isNotEmpty) {
+      final routers = await _routerRepository.getRouters();
+      for (final router in routers) {
+        if (router.host.trim() == host) return router;
+      }
+    }
+    throw StateError('Target router was not found on this companion.');
+  }
+
   Future<List<CloudCommandExecutionResult>> processPendingCommands() async {
     final results = <CloudCommandExecutionResult>[];
     try {
@@ -71,10 +92,7 @@ class CloudCommandService {
         case 'remote_reboot':
           final routerId = command.targetResourceId;
           if (routerId != null && routerId.isNotEmpty) {
-            final router = await _routerRepository.getRouter(routerId);
-            if (router == null) {
-              throw StateError('Target router was not found.');
-            }
+            final router = await _resolveRouter(command);
             if (!router.vendor.supports(RouterCapability.systemControl)) {
               throw StateError(
                 '${router.vendor.label} does not support remote system control.',
@@ -110,10 +128,7 @@ class CloudCommandService {
           final mac = command.params['mac'] as String?;
           final routerId = command.targetResourceId;
           if (mac != null && routerId != null && routerId.isNotEmpty) {
-            final router = await _routerRepository.getRouter(routerId);
-            if (router == null) {
-              throw StateError('Target router was not found.');
-            }
+            final router = await _resolveRouter(command);
             await _hotspotService.disconnectSession(router, mac);
           } else {
             throw StateError('Kick session requires a router and MAC address.');
@@ -136,8 +151,7 @@ class CloudCommandService {
               'Router command requires a target router and command text.',
             );
           }
-          final router = await _routerRepository.getRouter(routerId);
-          if (router == null) throw StateError('Target router was not found.');
+          final router = await _resolveRouter(command);
           final rawAttributes = command.params['attributes'];
           final attributes = rawAttributes is Map
               ? rawAttributes.map(
@@ -178,8 +192,7 @@ class CloudCommandService {
           if (commands.isEmpty) {
             throw StateError('Router script contains no executable commands.');
           }
-          final router = await _routerRepository.getRouter(routerId);
-          if (router == null) throw StateError('Target router was not found.');
+          final router = await _resolveRouter(command);
           final rawAttributes = command.params['attributes'];
           final attributes = rawAttributes is Map
               ? rawAttributes.map(
