@@ -9,6 +9,7 @@ import 'core/router/app_router.dart';
 import 'core/router/app_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'features/authentication/presentation/auth_controller.dart';
+import 'features/cloud/presentation/cloud_providers.dart';
 import 'features/settings/domain/entities/app_settings.dart';
 import 'features/settings/presentation/settings_providers.dart';
 
@@ -43,7 +44,17 @@ class _WireSpotAppState extends ConsumerState<WireSpotApp>
       _lockIfRequired();
     } else if (state == AppLifecycleState.resumed) {
       _lockIfRequired();
+      // Resume is the reliable foreground boundary on Android, iOS, and
+      // desktop. Trigger one immediate cloud poll so a companion does not
+      // wait for the next minute timer after returning from the background.
+      unawaited(_syncCloudOnResume());
     }
+  }
+
+  Future<void> _syncCloudOnResume() async {
+    final cloud = ref.read(cloudControllerProvider);
+    if (cloud.session == null || cloud.isSyncing) return;
+    await ref.read(cloudControllerProvider.notifier).syncPending();
   }
 
   Future<void> _lockIfRequired() async {
