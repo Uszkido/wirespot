@@ -269,6 +269,8 @@ class _CaptivePortalCustomizerPageState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final supportsDirectUpload =
+        _selectedVendor == CaptivePortalVendor.mikrotik;
     final routers =
         ref.watch(routersProvider).asData?.value ?? const <RouterEntity>[];
 
@@ -494,10 +496,23 @@ class _CaptivePortalCustomizerPageState
           ),
           const SizedBox(height: 10),
           FilledButton.icon(
-            onPressed: _deployPortal,
+            onPressed: supportsDirectUpload ? _deployPortal : null,
             icon: const Icon(Icons.cloud_upload_outlined),
-            label: const Text('Deploy portal to selected router'),
+            label: Text(
+              supportsDirectUpload
+                  ? 'Deploy portal to selected router'
+                  : 'Export package for ${_selectedVendor.name}',
+            ),
           ),
+          if (!supportsDirectUpload) ...[
+            const SizedBox(height: 8),
+            Text(
+              _selectedVendor == CaptivePortalVendor.openwrt
+                  ? 'OpenWrt portal upload requires the site\'s LuCI/SSH or captive-portal package connector. Export the HTML and deploy it through the configured OpenWrt portal package.'
+                  : 'Ruijie portal upload is controller-managed. Export the HTML and import it through the Ruijie/Reyee Cloud portal workflow.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
         ],
       ),
     );
