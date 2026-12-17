@@ -316,6 +316,17 @@ class _RouterGuideSheet extends StatelessWidget {
                 'Use the preflight checks and test one subscriber before serving customers.',
               ],
             ),
+            const _RouterGuideSection(
+              title: 'Cloud companion and remote setup',
+              steps: [
+                'Sign in to Cloud Sync on the phone or Windows companion that will be at the router site. Keep that device powered on and connected to the site LAN or WireGuard network.',
+                'From the web dashboard, create a one-time companion pairing code, then enter it in Cloud Sync on the companion device. A signed router enrollment package can also be redeemed from the pairing screen.',
+                'Add and test the MikroTik in the companion app using its private LAN or WireGuard address. The router must already have RouterOS credentials and API/API-SSL enabled; enrollment never bypasses RouterOS authentication.',
+                'When the web wizard is applied, its RouterOS setup commands are queued in the organization cloud queue. The companion polls automatically during cloud sync, executes each command in order, and acknowledges success or failure.',
+                'Keep the companion online until the command queue is clear. Review the command result and router identity before disconnecting it or moving it to another site.',
+                'If a step fails, the wizard reports the failed command. Restore the preflight backup before retrying destructive changes, and do not expose API, SSH, or WinBox directly to the public Internet.',
+              ],
+            ),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () {
